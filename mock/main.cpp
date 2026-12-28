@@ -1,0 +1,30 @@
+#include "MockBackend.h"
+
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+
+int main(int argc, char *argv[])
+{
+    QGuiApplication app(argc, argv);
+
+    QCommandLineParser args;
+    args.setApplicationDescription("FrandsenTV search page with a mock backend");
+    args.addHelpOption();
+    args.addOption({"delay", "Answer every request after <ms> instead of out of order.", "ms", "-1"});
+    args.addOption({"generated-art", "Draw all images locally instead of loading them from TMDB."});
+    args.addOption({"fullscreen", "Start in full screen (F11 toggles it)."});
+    args.process(app);
+
+    MockBackend backend(args.value("delay").toInt(), args.isSet("generated-art"));
+
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({
+        {"backend", QVariant::fromValue(&backend)},
+        {"startFullscreen", args.isSet("fullscreen")},
+    });
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.load(QUrl::fromLocalFile(DEMO_QML));
+    return app.exec();
+}

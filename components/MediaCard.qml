@@ -55,6 +55,7 @@ FocusScope {
         backdropFailed = false
         holdTimer.stop()
     }
+    readonly property bool artReady: art.status === Image.Ready
     readonly property string artSource: landscape && !backdropFailed && backdropPath
         ? Theme.img(backdropPath, "w780")
         : Theme.img(posterPath, "w342")
