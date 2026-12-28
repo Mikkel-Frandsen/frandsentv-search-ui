@@ -32,11 +32,11 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 
 ## Results
 
-### All shows one sideways row per group, the other filters a grid
-- **Decision:** under All, Movies & TV and People each get a titled row. A single filter fills the page with a grid.
-- **Source:** HIG, Search fields: "consider categorizing them to help people find what they want". HIG, Layout: "use scrollable sections to showcase additional content, which is particularly useful for media-focused apps".
-- **Why here:** both groups are on screen at once, and People is one press down however many movies match. It also reads like the rows on the home page.
-- **Not done:** two grids under each other. With 30 movies, People would be five rows down.
+### All shows two rows of titles, then People
+- **Decision:** under All, Movies & TV fills at most two rows. If there are more, the last card is "Show all", which switches to the Movies & TV filter. People follow in one row that scrolls sideways. The other filters fill the page with a grid.
+- **Source:** HIG, Search fields: "consider categorizing them to help people find what they want". The two rows come from testing: with one row of large posters, too little was visible. The choice of two is my own judgement.
+- **Why here:** 11 titles are in view at 1080p instead of 6, and People is never more than two rows down.
+- **Not done:** one long grid with People at the end, because 30 movies would put People five rows down. Titles and people are not mixed in one grid either: round photos and tall posters make uneven rows. Inside each group the order is the backend's.
 
 ### People are round, titles are posters
 - **Decision:** people get a round photo with a ring for focus, as in `CastRow`, and initials when there is no photo.
@@ -63,7 +63,7 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Not done:** a "no image" text. It would be the most eye-catching thing in the row.
 
 ### Things move instead of jumping
-- **Decision:** the filter pill and underline glide, the first results rise into place, posters fade in, and the page moves up together with the keyboard. All of it takes 0.12 to 0.26 seconds. If a new answer holds the same results, nothing on screen changes.
+- **Decision:** the filter pill and underline glide, the first results rise into place, posters fade in. All of it takes 0.12 to 0.26 seconds. If a new answer holds the same results, nothing on screen changes.
 - **Source:** feedback after the first test on Arch, where the page felt a little stiff. The limits follow HIG, Accessibility: "Be cautious with fast-moving and blinking animations."
 - **Why here:** on a TV you follow the focus with your eyes, and a jump makes you look for it.
 - **Not done:** bounce or overshoot. Nothing else in FrandsenTV does that.
@@ -71,7 +71,7 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 ## Keys and focus
 
 ### Everything is reachable with arrows, OK and Back
-- **Decision:** the page is a stack of stops: field, filters, a message if there is one, results. Up/Down and Tab walk them, Left/Right moves inside one. Down goes to the nearest card in the next row and remembers the column.
+- **Decision:** field and filters are on top, with the keyboard and the results side by side under them. Arrows go where they point, Tab walks all of it in order. Down goes to the nearest card in the next row and remembers the column.
 - **Source:** HIG, [Focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection), tvOS: people rely on "pressing the arrow keys on an attached keyboard" to reach every element on screen.
 - **Why here:** the remote has no other way to move.
 - **Not done:** wrapping at the ends of a row. Holding Right would lose your place without telling you.
@@ -79,12 +79,12 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 | Key | Does |
 |---|---|
 | Arrows, Tab, Shift+Tab | move |
-| Enter / OK | in the field: opens the on-screen keyboard, or goes to the results if you typed with a real one |
-| Esc / Back | back to the field, then clears it, then closes the search |
+| Enter / OK | on the keyboard: types. In the field: goes to the keyboard, or to the results if you typed with a real one |
+| Esc / Back | in the filters or results: to the keyboard. There it deletes one letter at a time, and closes the search when the field is empty. In the field it clears all the text first |
 | Ctrl+F | to the field, text selected |
 | Letters | continue the search text from anywhere on the page |
 
-Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards) ("Cancel the current action or process", find). The three steps for Back and typing from anywhere are my own judgement.
+Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards) ("Cancel the current action or process", find). Back deleting letters was liked in testing. Typing from anywhere is my own judgement.
 
 ### Focus looks like it does in the rest of FrandsenTV
 - **Decision:** white ring on cards and the field, white pill on chips and buttons.
@@ -93,18 +93,18 @@ Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://develope
 - **Not done:** Apple's parallax effect.
 
 ### Focus only moves by itself when its place disappears
-- **Decision:** new results never take the focus from the field. If you are in the results when an answer comes, you stay on the same title if it is still there. After "Try again", the first result gets the focus.
+- **Decision:** new results never take the focus from the field or the keyboard. If you are in the results when an answer comes, you stay on the same title if it is still there. After "Try again", the first result gets the focus.
 - **Source:** HIG, Focus and selection: "Avoid changing focus without people's interaction", with an exception for an item that disappears.
 - **Why here:** answers arrive while you are already moving around.
 - **Not done:** jumping to the first result as soon as there is one. The next letter would then go wrong.
 
-### The on-screen keyboard leaves the results in view
-- **Decision:** the existing `OnScreenKeyboard`, docked at the bottom without its dark layer. It types straight into the search field, and results update above it.
-- **Source:** HIG, [Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards): "keep important parts of your interface visible while the virtual keyboard is onscreen". HIG, Search fields, tvOS shows the keyboard and results together.
-- **Why here:** you can stop typing the moment you see the title.
-- **Leaving it:** Up from the top row goes to People, or to the lowest titles in view when there are no people. Down past the last row brings the keyboard back. Done goes to the first result, Back to the field. This came out of testing: having to close the keyboard first felt like an extra step.
-- **Not done:** the keyboard above the results, as on tvOS. `OnScreenKeyboard` sits at the bottom everywhere else in FrandsenTV. It also doesn't open by itself, since the page is used with real keyboards too.
-- **Changed in the component:** `showField`, `hint`, `hintSize` and `keyScale`, plus an `exitUp()` signal, all with defaults that keep it as it was for the category editor and the settings.
+### The keyboard stands beside the results
+- **Decision:** a small keyboard, a to z with æ, ø, å and digits, is always at the left. Results update beside it. It dims while you browse, but nothing moves.
+- **Source:** picked from three sketches after testing, with Apple's tvOS search screen as the reference for the arrangement. HIG, [Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards): "keep important parts of your interface visible while the virtual keyboard is onscreen".
+- **Why here:** you see two rows of titles while typing, and stop as soon as the right one is there.
+- **Moving:** Right from the last key in a row goes to the results next to it. Left from the first card returns to the key you left. Up from the top keys goes to the filters.
+- **Not done:** folding it away while you browse, which would show 15 titles but shift the posters every time. `OnScreenKeyboard` isn't used, because it is a popup over the whole window. `SideKeyboard.qml` borrows its colors and key shapes instead; the keys and icons are not Apple's.
+- **Narrow windows** (under 760 px): there is no room beside the results, so the keyboard opens above them with OK in the field.
 
 ## States
 
@@ -130,6 +130,6 @@ Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://develope
 
 - **Contrast:** the weakest text (`Theme.textFaint` in the search field) is 4.7:1. HIG, Accessibility asks for at least 4.5:1.
 - **Not only color:** the filter in use also has an underline and heavier text. TV shows say "TV" in words.
-- **Size:** titles, filters and letters on the keys are 23 px or larger on a 1080p TV, the tvOS minimum in HIG, Accessibility. The filters are 56 px high, its minimum for controls. Below those: years (21 px), the keyboard hint (20 px), Space, Clear and Done (17 px), and the keys themselves (55 px), to leave room for the results.
+- **Size:** titles, filters and letters on the keys are 23 px or larger on a 1080p TV, the tvOS minimum in HIG, Accessibility. The filters and the keys are 56 px high, its minimum for controls. Years are smaller (21 px).
 - **Screen readers:** the field, filters, buttons and cards have names and roles, and the number of results is announced (Qt 6.8 or newer). I have not tested this with a screen reader.
 - **Not done:** a setting for less motion. FrandsenTV has none today, and it should cover the whole app.

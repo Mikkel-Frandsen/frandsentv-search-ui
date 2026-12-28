@@ -16,7 +16,7 @@ FocusScope {
     readonly property int artHeight: Math.round(width * 1.5)
     readonly property int grow: Math.ceil(artHeight * (Theme.focusScale - 1)) + Theme.focusRing
 
-    implicitHeight: artHeight + grow + 8 + Math.ceil(textPx * 2.7)
+    implicitHeight: artHeight + grow + 8 + Math.ceil(textPx * 2.6)
 
     Components.MediaCard {
         id: card

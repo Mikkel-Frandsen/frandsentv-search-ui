@@ -14,7 +14,7 @@ FocusScope {
 
     property string text: ""                 // owned by the page, changed through edited()
     property string placeholder: ""
-    property bool editing: false             // the on-screen keyboard is typing into this field
+    property bool editing: false             // the keyboard beside the results is typing into this field
     property real u: 1                       // page scale, see SearchPage
     property int maxLength: 60
     readonly property bool typedHere: input.typed
@@ -24,7 +24,7 @@ FocusScope {
     signal submitted()
     signal keyboardRequested()
 
-    implicitHeight: Math.max(48, Math.round(72 * u))
+    implicitHeight: Math.max(48, Math.round(66 * u))
 
     onTextChanged: if (input.text !== text) input.text = text
 

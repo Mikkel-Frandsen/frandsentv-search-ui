@@ -1,6 +1,4 @@
 import QtQuick
-import QtQuick.Controls
-import "../components" as Components
 import "../components/search" as Search
 import "../components/Theme.js" as Theme
 
@@ -12,6 +10,9 @@ import "../components/Theme.js" as Theme
 //       onClosed: ...                             // give focus back to the page below
 //   }
 //   searchPage.open()
+//
+// Field and filters on top, the keyboard on the left, results on the right. In a
+// narrow window the keyboard only shows while it is used, above the results.
 //
 // What was asked, which answers count and the state live in SearchController;
 // this file is the layout.
@@ -46,67 +47,103 @@ FocusScope {
     function open() {
         if (!visible) fadeIn.restart()
         visible = true
-        field.focusInput()
+        keyboard.curRow = 0
+        keyboard.curCol = 0
+        focusHome()
     }
     function close() {
         if (!visible) return
-        keyboard.close()
         controller.close()
         visible = false
         closed()
     }
 
     // ---- keys -----------------------------------------------------------------
-    // The page is a stack of stops: field, filters, message line, results (or the
-    // message in their place). Up/Down and Tab walk them; Left/Right and OK belong
-    // to the stop itself. Back goes to the field, clears it, then closes.
+    // From top to bottom: field, filters, then the keyboard with the results next
+    // to it. Right from the keyboard goes to the results, Left from the first card
+    // comes back. Tab walks all of it. Back goes to the keyboard, deletes there letter
+    // by letter, then closes. With a real keyboard, in the field, it clears the text.
 
-    function stops() {
-        const list = [field, filterBar]
+    readonly property bool narrow: width < 760
+    property bool keyboardWanted: false      // in a narrow window: opened with OK in the field
+
+    // What the right side offers: the message line, then results or a button in their place
+    function rightStops() {
+        const list = []
         if (notice.visible) list.push(notice)
         if (message.hasAction) list.push(message)
         else if (results.count > 0) list.push(results)
         return list
     }
-    function go(step, wrap) {
-        const list = stops()
-        let i = list.findIndex(s => s.activeFocus)
-        if (i < 0) i = list.length           // results that are still loading
-        i += step
-        if (wrap) i = (i + list.length) % list.length
-        if (i >= 0 && i < list.length) focusStop(list[i])
+    function focusKeyboard() {
+        keyboardWanted = true
+        keyboard.forceActiveFocus()
+    }
+    function focusHome() {
+        if (narrow) field.focusInput()
+        else focusKeyboard()
     }
     function focusStop(item) {
         if (item === field) field.focusInput()
+        else if (item === keyboard) focusKeyboard()
         else item.forceActiveFocus()
     }
-    function openKeyboard() {
-        keyboard.leaveTo = ""
-        keyboard.openWith(controller.text, "")
+    function go(step) {
+        const right = rightStops()
+        const i = right.findIndex(s => s.activeFocus)
+        if (field.activeFocus) { if (step > 0) filterBar.forceActiveFocus() }
+        else if (filterBar.activeFocus) {
+            if (step < 0) field.focusInput()
+            else if (right.length > 0) focusStop(right[0])
+            else if (controller.status === "loading") results.forceActiveFocus()
+            else focusHome()
+        }
+        else if (i + step >= 0 && i >= 0) { if (i + step < right.length) focusStop(right[i + step]) }
+        else if (step < 0) filterBar.forceActiveFocus()
     }
-    function back() {
-        if (!field.activeFocus) field.focusInput()
+    function tab(step) {
+        const list = [field, filterBar].concat(narrow ? [] : [keyboard], rightStops())
+        const i = list.findIndex(s => s.activeFocus)
+        focusStop(list[((i < 0 ? 0 : i + step) + list.length) % list.length])
+    }
+    function goRight(y) {
+        const right = rightStops()
+        if (right.includes(results)) results.enterFromLeft(y)
+        else if (right.length > 0) focusStop(right[0])
+        else if (controller.status === "loading") results.forceActiveFocus()
+    }
+    function back(event) {
+        if (!field.activeFocus && !keyboard.activeFocus) focusHome()
+        else if (keyboard.activeFocus && controller.text !== "") erase()
+        else if (event.isAutoRepeat) return  // holding Back to delete doesn't close the page
         else if (controller.text !== "") controller.text = ""
         else close()
     }
 
     Keys.onUpPressed: go(-1)
     Keys.onDownPressed: go(1)
-    Keys.onTabPressed: go(1, true)
-    Keys.onBacktabPressed: go(-1, true)
-    Keys.onBackPressed: back()
-    Keys.onEscapePressed: back()
-    // Letters typed on a filter or a result continue the search text
+    Keys.onTabPressed: tab(1)
+    Keys.onBacktabPressed: tab(-1)
+    Keys.onBackPressed: event => back(event)
+    Keys.onEscapePressed: event => back(event)
+    // Letters from a real keyboard go into the field, wherever the focus is
     Keys.onPressed: event => {
         if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
+        if (event.key === Qt.Key_Backspace) {
+            if (!keyboard.activeFocus) focusHome()
+            root.erase()
+            event.accepted = true
+            return
+        }
         if (event.text.length !== 1 || event.text <= " " || event.key === Qt.Key_Delete) return
         field.focusInput()
         field.append(event.text)
         event.accepted = true
     }
+    function erase() { controller.text = controller.text.slice(0, -1) }
     Shortcut {
         sequences: [StandardKey.Find]
-        enabled: root.visible && !keyboard.visible
+        enabled: root.visible
         onActivated: { field.focusInput(); field.selectAll() }
     }
 
@@ -117,10 +154,14 @@ FocusScope {
     }
     // What had the focus may have disappeared, or the results it waited for won't come
     function repairFocus() {
-        if (!visible || typing || !activeFocus) return
+        if (!visible || !activeFocus) return
         const waitingInVain = results.activeFocus && (controller.status === "error" || controller.status === "empty")
-        const lost = ![field, filterBar, notice, message, results].some(s => s.activeFocus)
-        if (waitingInVain || lost) focusStop(message.hasAction ? message : results.count > 0 ? results : field)
+        const lost = ![field, filterBar, keyboard, notice, message, results].some(s => s.activeFocus)
+        if (waitingInVain || lost) {
+            if (message.hasAction) message.forceActiveFocus()
+            else if (results.count > 0) results.forceActiveFocus()
+            else focusHome()
+        }
     }
 
     Search.SearchController {
@@ -137,11 +178,6 @@ FocusScope {
         if (text) root.Accessible.announce(text)
     }
 
-    // 0..1: how far the on-screen keyboard is up. The page moves along with it.
-    property bool typing: false
-    property real lift: typing ? 1 : 0
-    Behavior on lift { NumberAnimation { id: liftAnim; duration: 200; easing.type: Easing.OutCubic } }
-
     // ---- layout ---------------------------------------------------------------
     Rectangle { anchors.fill: parent; color: Theme.bg }
     MouseArea { anchors.fill: parent }          // clicks don't reach the page below
@@ -151,25 +187,25 @@ FocusScope {
         focus: true
         u: root.u
         anchors.top: parent.top
-        anchors.topMargin: Math.round((60 - 24 * root.lift) * root.u)
+        anchors.topMargin: Math.round(60 * root.u)
         x: root.margin
         width: parent.width - 2 * root.margin
         text: controller.text
         placeholder: root.filters.find(f => f.key === controller.filter).hint
-        editing: keyboard.visible
+        editing: keyboard.activeFocus
         onEdited: text => controller.text = text
         onCleared: controller.text = ""
         onSubmitted: {
             controller.searchNow()
             results.forceActiveFocus()
         }
-        onKeyboardRequested: root.openKeyboard()
+        onKeyboardRequested: root.focusKeyboard()
     }
 
     Search.FilterBar {
         id: filterBar
         anchors.top: field.bottom
-        anchors.topMargin: Math.round((18 - 8 * root.lift) * root.u)
+        anchors.topMargin: Math.round(18 * root.u)
         width: parent.width
         u: root.u
         margin: root.margin
@@ -178,152 +214,134 @@ FocusScope {
         onPicked: key => controller.setFilter(key)
     }
 
-    // Results are on screen and newer ones are on their way: a short accent
-    // segment sliding along, as on the loading screen
-    Item {
-        id: progress
-        anchors.top: filterBar.bottom
-        anchors.topMargin: Math.round(6 * root.u)
-        x: root.margin
-        width: parent.width - 2 * root.margin
-        height: 3
-        clip: true
-        visible: opacity > 0
-        opacity: controller.busy && controller.status === "results" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
-        Rectangle { anchors.fill: parent; radius: 1.5; color: "#1FFFFFFF" }
-        Rectangle {
-            id: segment
-            width: progress.width * 0.2
-            height: parent.height
-            radius: 1.5
-            color: Theme.accent
-            NumberAnimation on x {
-                from: -segment.width; to: progress.width
-                duration: 1300
-                easing.type: Easing.InOutQuad
-                loops: Animation.Infinite
-                running: progress.visible
-            }
-        }
-    }
-
-    Search.SearchNotice {
-        id: notice
-        anchors.top: filterBar.bottom
-        anchors.topMargin: visible ? Math.round(20 * root.u) : 0
-        x: root.margin
-        width: parent.width - 2 * root.margin
-        u: root.u
-        visible: controller.failed && controller.status === "results"
-        text: "No answer for “" + controller.query + "”. These are the results for “" + controller.shownQuery + "”."
-        action: "Try again"
-        onTriggered: root.searchFromMessage(() => controller.retry())
-    }
-
-    Item {
-        id: body
-        anchors.top: notice.bottom
-        anchors.topMargin: Math.round((20 - 14 * root.lift) * root.u)
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.round(keyboard.height * root.lift)
-        width: parent.width
-
-        Search.SearchSkeleton {
-            anchors.fill: parent
-            visible: controller.status === "loading"
-            layout: results
-            grouped: controller.filter === "multi"
-            people: controller.filter === "person"
-        }
-
-        Search.SearchResults {
-            id: results
-            anchors.fill: parent
-            u: root.u
-            margin: root.margin
-            results: controller.results
-            grouped: controller.filter === "multi"
-            onChosen: (kind, type, id) => root.resultSelected(kind, type, id)
-            onExitUp: root.go(-1)
-            onExitDown: if (keyboard.leaveTo === "above") root.openKeyboard()     // back where you came from
-        }
-
-        Search.SearchMessage {
-            id: message
-            anchors.fill: parent
-            u: root.u
-            visible: ["idle", "empty", "error"].includes(controller.status)
-            error: controller.status === "error"
-
-            readonly property bool filtered: controller.filter !== "multi"
-            title: controller.status === "error" ? "The search got no answer"
-                : controller.status === "empty" ? "No results for “" + controller.query + "”"
-                : "What are you looking for?"
-            detail: controller.status === "error"
-                    ? "Nothing came back within " + Math.round(controller.timeoutMs / 1000) + " seconds."
-                : controller.status === "empty"
-                    ? (filtered ? "Only " + field.placeholder.toLowerCase().replace("tv", "TV") + " were searched."
-                                : "Check the spelling, or try fewer letters.")
-                : keyboard.visible ? "" : "Start typing, or press OK for the on-screen keyboard."
-            action: controller.status === "error" ? "Try again"
-                : controller.status === "empty" && filtered ? "Search everything" : ""
-            onTriggered: root.searchFromMessage(() => {
-                if (controller.status === "error") controller.retry()
-                else controller.setFilter("multi")
-            })
-        }
-    }
-
-    // Docked at the bottom, without the dark layer, so the results update in view
-    Components.OnScreenKeyboard {
+    Search.SideKeyboard {
         id: keyboard
-        property string leaveTo: ""          // where focus goes: "" = field, "first" = results, "above" = what is above the keys
-        property real keyX: 0
-        showField: false
-        hint: "Up or Done goes to the results · Back closes the keyboard"
-        hintSize: Math.max(13, Math.round(20 * root.u))
-        keyScale: Math.max(0.4, Math.min((root.width - 32) / 770, Math.max(0.6, root.height / 1080 * 0.94)))
-        height: panelHeight
-        y: parent ? parent.height - height * root.lift : 0
-        enter: Transition {}
-        // Stays until it has slid out
-        exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 1; duration: liftAnim.duration } }
-        onAboutToShow: root.typing = true
-        onAboutToHide: root.typing = false
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        Overlay.modal: Item {}
-        background: Rectangle {
-            color: "#14161B"
-            Rectangle { width: parent.width; height: 1; color: "#1FFFFFFF" }
+        visible: !root.narrow || root.keyboardWanted
+        x: root.narrow ? Math.round((parent.width - width) / 2) : root.margin
+        anchors.top: filterBar.bottom
+        anchors.topMargin: Math.round(20 * root.u)
+        u: root.u
+        maxHeight: root.height - y - Math.round(32 * root.u)
+        onActiveFocusChanged: if (!activeFocus) root.keyboardWanted = false
+        onTyped: text => {
+            // A search never starts with a space
+            if (controller.text.length < field.maxLength && (text !== " " || controller.text !== "")) controller.text += text
         }
-        onTextChanged: if (visible) controller.text = text
-        // Focus moves before close(): then it is where it belongs at once, and the popup
-        // has none left to give back to the field
-        onAccepted: { leaveTo = "first"; handOver() }
-        onExitUp: {
-            const key = (curCol + 0.5) / keys[curRow].length        // the top row has keys of one width
-            keyX = width / 2 + (key - 0.5) * 11 * unit
-            leaveTo = "above"
-            handOver()
-            close()
+        onErased: root.erase()
+        onCleared: controller.text = ""
+        onExitUp: filterBar.forceActiveFocus()
+        onExitDown: if (root.narrow) root.goRight(0)
+        onExitRight: y => { if (!root.narrow) root.goRight(y) }
+    }
+
+    // The right side: results, or what there is to say instead
+    Item {
+        id: content
+        readonly property int pad: Math.min(root.margin, Math.round(24 * Math.max(root.u, 0.7)))      // room for the first card to grow
+        x: root.narrow ? root.margin - pad : keyboard.x + keyboard.width + Math.round(56 * root.u) - pad
+        width: root.width - x
+        anchors.top: root.narrow && keyboard.visible ? keyboard.bottom : filterBar.bottom
+        anchors.bottom: parent.bottom
+
+        // Results are on screen and newer ones are on their way: a short accent
+        // segment sliding along, as on the loading screen
+        Item {
+            id: progress
+            y: Math.round(5 * root.u)
+            x: content.pad
+            width: parent.width - content.pad - root.margin
+            height: 3
+            clip: true
+            visible: opacity > 0
+            opacity: controller.busy && controller.status === "results" ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Rectangle { anchors.fill: parent; radius: 1.5; color: "#1FFFFFFF" }
+            Rectangle {
+                id: segment
+                width: progress.width * 0.2
+                height: parent.height
+                radius: 1.5
+                color: Theme.accent
+                NumberAnimation on x {
+                    from: -segment.width; to: progress.width
+                    duration: 1300
+                    easing.type: Easing.InOutQuad
+                    loops: Animation.Infinite
+                    running: progress.visible
+                }
+            }
         }
 
-        function handOver() {
-            if (!root.visible) return
-            if (leaveTo === "" || controller.query === "") {
-                if (leaveTo === "above") filterBar.forceActiveFocus()
-                else field.focusInput()
-                return
-            }
-            controller.searchNow()
-            if (message.hasAction) message.forceActiveFocus()
-            else if (controller.status === "empty") {
-                if (leaveTo === "above") filterBar.forceActiveFocus()
-                else field.focusInput()
-            } else if (leaveTo === "above" && results.count > 0) results.enterFromBelow(keyX)
-            else results.forceActiveFocus()
+        Search.SearchNotice {
+            id: notice
+            y: visible ? Math.round(16 * root.u) : 0
+            x: content.pad
+            width: parent.width - content.pad - root.margin
+            height: implicitHeight
+            u: root.u
+            visible: controller.failed && controller.status === "results"
+            text: "No answer for “" + controller.query + "”. These are the results for “" + controller.shownQuery + "”."
+            action: "Try again"
+            Keys.onLeftPressed: root.focusHome()
+            onTriggered: root.searchFromMessage(() => controller.retry())
         }
-        onClosed: if (leaveTo === "") handOver()
+
+        Item {
+            id: body
+            anchors.top: notice.bottom
+            anchors.topMargin: Math.round(12 * root.u)
+            anchors.bottom: parent.bottom
+            width: parent.width
+
+            Search.SearchSkeleton {
+                anchors.fill: parent
+                visible: controller.status === "loading"
+                layout: results
+                grouped: controller.filter === "multi"
+                people: controller.filter === "person"
+            }
+
+            Search.SearchResults {
+                id: results
+                anchors.fill: parent
+                u: root.u
+                leftMargin: content.pad
+                rightMargin: root.margin
+                results: controller.results
+                grouped: controller.filter === "multi"
+                onChosen: (kind, type, id) => root.resultSelected(kind, type, id)
+                onMoreRequested: { results.forceActiveFocus(); controller.setFilter("media") }
+                onExitUp: root.go(-1)
+                onExitLeft: if (!root.narrow) root.focusKeyboard()
+            }
+
+            Search.SearchMessage {
+                id: message
+                anchors.fill: parent
+                anchors.leftMargin: content.pad
+                anchors.rightMargin: root.margin
+                u: root.u
+                visible: ["idle", "empty", "error"].includes(controller.status)
+                error: controller.status === "error"
+                Keys.onLeftPressed: if (!root.narrow) root.focusKeyboard()
+
+                readonly property bool filtered: controller.filter !== "multi"
+                title: controller.status === "error" ? "The search got no answer"
+                    : controller.status === "empty" ? "No results for “" + controller.query + "”"
+                    : "What are you looking for?"
+                detail: controller.status === "error"
+                        ? "Nothing came back within " + Math.round(controller.timeoutMs / 1000) + " seconds."
+                    : controller.status === "empty"
+                        ? (filtered ? "Only " + field.placeholder.toLowerCase().replace("tv", "TV") + " were searched."
+                                    : "Check the spelling, or try fewer letters.")
+                    : root.narrow ? "Start typing, or press OK for the keyboard." : "Pick letters on the left, or just start typing."
+                action: controller.status === "error" ? "Try again"
+                    : controller.status === "empty" && filtered ? "Search everything" : ""
+                onTriggered: root.searchFromMessage(() => {
+                    if (controller.status === "error") controller.retry()
+                    else controller.setFilter("multi")
+                })
+            }
+        }
     }
 }

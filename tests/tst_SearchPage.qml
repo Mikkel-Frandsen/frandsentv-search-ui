@@ -61,7 +61,7 @@ Item {
 
         function test_groupedNavigation() {
             type("m")
-            answer(movies(9).concat(people(3)))
+            answer(movies(6).concat(people(3)))
             press(Qt.Key_Down, Qt.Key_Down)
             compare(chosen(), "media|movie|100")
             press(Qt.Key_Right, Qt.Key_Right)
@@ -75,11 +75,28 @@ Item {
             type("m")
             press(Qt.Key_Down, Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
             compare(fake.calls[fake.calls.length - 1].type, "movie")
-            answer(movies(8))                        // 6 columns at 1280: rows of 6 and 2
+            answer(movies(8))                       // 6 columns at 1280: rows of 6 and 2
             press(Qt.Key_Down, Qt.Key_Right, Qt.Key_Right, Qt.Key_Right, Qt.Key_Down)
             compare(chosen(), "media|movie|107")
             press(Qt.Key_Up)
             compare(chosen(), "media|movie|103")
+        }
+        function test_showAllOpensTheFilter() {
+            type("m")
+            answer(movies(30).concat(people(3)))     // 11 titles and "Show all"
+            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Down)
+            for (let i = 0; i < 5; ++i) press(Qt.Key_Right)
+            verify(find("Show all"))
+            press(Qt.Key_Return)
+            compare(selected.count, 0)
+            compare(fake.calls[fake.calls.length - 1].type, "media")
+            answer(movies(30))
+            compare(chosen(), "media|movie|100")
+        }
+        function test_twoFullRowsNeedNoShowAll() {
+            type("m")
+            answer(movies(12))
+            verify(!find("Show all"))
         }
         function test_enterAfterTypingWaitsInTheResults() {
             type("m")
@@ -108,10 +125,12 @@ Item {
             answer(movies(1))
             compare(chosen(), "media|movie|100")
         }
-        function test_backClearsThenCloses() {
-            type("m")
+        function test_backDeletesThenCloses() {
+            type("mo")
             answer(movies(2))
-            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Escape)
+            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Escape)                      // to the keyboard
+            verify(find("mo"))
+            press(Qt.Key_Escape)
             verify(find("m"))
             press(Qt.Key_Escape)
             verify(find("What are you looking for?"))
@@ -120,67 +139,80 @@ Item {
             compare(closed.count, 1)
             compare(page.visible, false)
         }
+        function test_backInTheFieldClears() {
+            type("mo")
+            press(Qt.Key_Escape)
+            verify(find("What are you looking for?"))
+            compare(closed.count, 0)
+        }
         function test_tabWalksTheStopsAndWraps() {
             type("m")
             answer(movies(2))
-            press(Qt.Key_Tab, Qt.Key_Tab)
+            press(Qt.Key_Tab, Qt.Key_Tab, Qt.Key_Tab)                           // filters, keyboard, results
             compare(chosen(), "media|movie|100")
             press(Qt.Key_Tab)
             keyClick("x")
             verify(find("mx"))
         }
-        function test_onScreenKeyboard() {
-            press(Qt.Key_Return)                     // nothing typed here yet: opens the keyboard
-            wait(250)
-            press(Qt.Key_Return)                     // "q", with the one-shot capital
+        // "m" with the keyboard beside the results: opens on "a", two rows down
+        function typeM() { press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Return); tryCompare(fake.calls, "length", 1) }
+
+        function test_keyboardTypesDeletesAndClears() {
+            press(Qt.Key_Return, Qt.Key_Right, Qt.Key_Return)                   // a, b
+            verify(find("ab"))
+            press(Qt.Key_Backspace)
+            for (let i = 0; i < 7; ++i) press(Qt.Key_Down)                      // Space, under "b"
+            press(Qt.Key_Return, Qt.Key_Right, Qt.Key_Return, Qt.Key_Up)        // space, delete; up to "9"
+            press(Qt.Key_Return)
             tryCompare(fake.calls, "length", 1)
-            compare(fake.calls[0].text, "Q")
+            compare(fake.calls[0].text, "a9")
+            press(Qt.Key_Down, Qt.Key_Right, Qt.Key_Return)                     // Clear
+            verify(find("What are you looking for?"))
+        }
+        function test_keyboardAndResultsSideBySide() {
+            typeM()
+            answer(movies(9).concat(people(3)))
+            for (let i = 0; i < 6; ++i) press(Qt.Key_Right)                     // past "r", into the row beside it
+            compare(chosen(), "media|movie|100")
+            press(Qt.Key_Right, Qt.Key_Left, Qt.Key_Left)                       // first card, then the keyboard again
+            press(Qt.Key_Return)                                                // on "r", where it was left
+            tryCompare(fake.calls, "length", 2)
+            compare(fake.calls[1].text, "mr")
+        }
+        function test_rightWhileLoadingWaitsForTheResults() {
+            typeM()
+            for (let i = 0; i < 6; ++i) press(Qt.Key_Right)
             answer(movies(3))
-            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Down, Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)     // Done
-            wait(250)
             compare(chosen(), "media|movie|100")
         }
-        function openKeyboardWith(list) {
+        function test_rightWithNothingToSeeStaysOnTheKeyboard() {
+            for (let i = 0; i < 9; ++i) press(Qt.Key_Right)
             press(Qt.Key_Return)
-            wait(250)
-            keyClick("m")
             tryCompare(fake.calls, "length", 1)
-            answer(list)
+            compare(fake.calls[0].text, "f")
         }
-        function test_upFromTheKeyboardGoesToPeople() {
-            openKeyboardWith(movies(9).concat(people(3)))
-            press(Qt.Key_Up, Qt.Key_Up)              // letters, numbers, out; no waiting for the animation
-            compare(chosen(), "person||501")         // nearest to where the key was
-            wait(300)
-            compare(chosen(), "person||501")
-            press(Qt.Key_Up)
-            compare(chosen().split("|")[0], "media")
-            press(Qt.Key_Down, Qt.Key_Down)          // past the last row: the keyboard is back
-            wait(250)
-            press(Qt.Key_Return)
-            tryCompare(fake.calls, "length", 2)
-            compare(fake.calls[1].text, "mq")
-        }
-        function test_upFromTheKeyboardWithoutPeople() {
-            openKeyboardWith(movies(9))
-            press(Qt.Key_Up, Qt.Key_Up)
-            compare(chosen().split("|")[0], "media")
-        }
-        function test_upFromAnEmptyKeyboardGoesToTheFilters() {
-            press(Qt.Key_Return)
-            wait(250)
-            press(Qt.Key_Up, Qt.Key_Up, Qt.Key_Right, Qt.Key_Return)
-            wait(250)
-            keyClick("m")
-            tryCompare(fake.calls, "length", 1)
+        function test_upFromTheKeyboardGoesToTheFilters() {
+            press(Qt.Key_Up, Qt.Key_Right, Qt.Key_Return)
+            type("m")
             compare(fake.calls[0].type, "media")
         }
-        function test_downOpensNoKeyboardIfYouTypedYourself() {
-            type("m")
-            answer(movies(2))
-            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Down)
-            wait(250)
+        function test_backspaceInTheResultsDeletes() {
+            type("mo")
+            answer(movies(3))
+            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Backspace)
+            verify(find("m"))
+        }
+        function test_keyboardInANarrowWindow() {
+            window.width = 400
+            page.close(); page.open()
+            press(Qt.Key_Return)                     // nothing typed: opens the keyboard
+            press(Qt.Key_Return)
+            tryCompare(fake.calls, "length", 1)
+            compare(fake.calls[0].text, "a")
+            answer(movies(3))
+            for (let i = 0; i < 8; ++i) press(Qt.Key_Down)
             compare(chosen(), "media|movie|100")
+            window.width = 1280
         }
         function test_windowSizes_data() {
             return [{ tag: "phone", w: 360, h: 640 }, { tag: "small", w: 800, h: 480 }, { tag: "720p", w: 1280, h: 720 },

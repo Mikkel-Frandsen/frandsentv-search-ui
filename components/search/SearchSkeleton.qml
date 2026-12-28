@@ -16,8 +16,8 @@ Item {
     Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 120 } NumberAnimation { duration: 200 } } }
 
     Column {
-        x: root.layout.margin
-        spacing: Math.round(18 * root.layout.u)
+        x: root.layout.leftMargin
+        spacing: Math.round(4 * root.layout.u)
         SequentialAnimation on opacity {
             running: root.visible
             loops: Animation.Infinite
@@ -26,15 +26,15 @@ Item {
         }
 
         Repeater {
-            model: 2
+            model: root.grouped ? 3 : 2
             delegate: Column {
                 id: block
                 required property int index
-                readonly property bool round: root.people || (root.grouped && index === 1)
+                readonly property bool round: root.people || (root.grouped && index === 2)
                 Item {
-                    visible: root.grouped
+                    visible: root.grouped && block.index !== 1
                     width: 1
-                    height: Math.round(root.layout.titlePx * 1.7)
+                    height: Math.round(root.layout.titlePx * 1.4)
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.round(root.layout.titlePx * 5); height: Math.round(root.layout.titlePx * 0.8)

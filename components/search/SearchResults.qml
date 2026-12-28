@@ -2,8 +2,8 @@ import QtQuick
 import "../Theme.js" as Theme
 
 // The results as rows of cards.
-//   grouped: one titled row per kind that scrolls sideways, so both kinds are
-//            on screen at once (the All filter)
+//   grouped: up to two rows of titles, then one row of people that scrolls
+//            sideways, so people stay close (the All filter)
 //   else:    one grid, cut into rows of `columns` cards
 //
 // Left/Right moves along a row, Up/Down to the nearest card in the next row.
@@ -15,15 +15,17 @@ FocusScope {
     property var results: []
     property bool grouped: false
     property real u: 1                       // page scale, see SearchPage
-    property int margin: 64                  // left/right page margin
+    property int leftMargin: 64              // room beside the cards, also for the focused card's growth
+    property int rightMargin: 64
 
     signal chosen(string kind, string type, string id)
+    signal moreRequested()                   // "Show all" at the end of the two rows
     signal exitUp()
-    signal exitDown()                        // Down on the last row
+    signal exitLeft()                        // Left on the first card of a row
 
-    readonly property int gap: Math.max(14, Math.round(32 * u))
-    readonly property int columns: Math.max(2, Math.floor((width - 2 * margin + gap) / (Math.max(130, 236 * u) + gap)))
-    readonly property int cardWidth: Math.floor((width - 2 * margin - (columns - 1) * gap) / columns)
+    readonly property int gap: Math.max(14, Math.round(28 * u))
+    readonly property int columns: Math.max(2, Math.floor((width - leftMargin - rightMargin + gap) / (Math.max(112, 186 * u) + gap)))
+    readonly property int cardWidth: Math.floor((width - leftMargin - rightMargin - (columns - 1) * gap) / columns)
     readonly property real textPx: Math.max(14, 23 * u)
     readonly property real titlePx: Math.max(17, 30 * u)
 
@@ -51,14 +53,21 @@ FocusScope {
 
     function rowsFor(list) {
         if (grouped) {
-            return [
-                { title: "Movies & TV", items: list.filter(r => r.kind === "media") },
-                { title: "People",      items: list.filter(r => r.kind === "person") }
-            ].filter(g => g.items.length > 0)
+            let media = list.filter(r => r.kind === "media")
+            const people = list.filter(r => r.kind === "person")
+            const room = 2 * columns
+            if (media.length > room)
+                media = media.slice(0, room - 1).concat([{ key: "more", kind: "more", type: "", id: "" }])
+            const out = gridRows("Movies & TV", media)
+            if (people.length > 0) out.push({ title: "People", items: people })
+            return out
         }
+        return gridRows("", list)
+    }
+    function gridRows(title, list) {
         const out = []
         for (let i = 0; i < list.length; i += columns)
-            out.push({ title: "", items: list.slice(i, i + columns) })
+            out.push({ title: i === 0 ? title : "", items: list.slice(i, i + columns) })
         return out
     }
 
@@ -77,18 +86,17 @@ FocusScope {
         }
         if (hadFocus) list.forceActiveFocus()
     }
-    // Coming up from below (the on-screen keyboard): to the card nearest to x, in the
-    // last group, or in a grid in the lowest row that is mostly in view
-    function enterFromBelow(x) {
-        let r = rows.length - 1
-        if (!grouped)
-            while (r > 0) {
-                const row = list.itemAtIndex(r)
-                if (row && row.y + row.height * 0.5 <= list.contentY + list.height) break
-                --r
-            }
-        list.currentIndex = Math.max(0, r)
-        if (list.currentItem) list.currentItem.selectNear(x)
+    // Coming from the keyboard on the left: the first card in view of the row at height y
+    function enterFromLeft(y) {
+        let best = list.currentIndex, distance = Infinity
+        for (let r = 0; r < rows.length; ++r) {
+            const row = list.itemAtIndex(r)
+            if (!row) continue
+            const d = Math.abs(row.y + row.height / 2 - list.contentY - y)
+            if (d < distance) { distance = d; best = r }
+        }
+        list.currentIndex = best
+        if (list.currentItem) list.currentItem.selectNear(0)
         list.wantedX = -1
         list.forceActiveFocus()
     }
@@ -105,14 +113,14 @@ FocusScope {
         anchors.fill: parent
         clip: true
         model: root.rows
-        spacing: Math.round(18 * root.u)
+        spacing: Math.round(4 * root.u)
         bottomMargin: Math.round(40 * root.u)
         cacheBuffer: Math.max(0, height)
         keyNavigationEnabled: false          // moveRow() keeps the column
         highlightMoveDuration: 260
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: 0
-        preferredHighlightEnd: height
+        preferredHighlightEnd: height - Math.round(20 * root.u)     // some air under the last row
 
         // The view changed height (keyboard, window): bring the whole focused row back in
         onHeightChanged: if (activeFocus) settle.restart()
@@ -138,7 +146,7 @@ FocusScope {
         function moveRow(d) {
             const next = currentIndex + d
             if (next < 0) { root.exitUp(); return }
-            if (next >= count) { root.exitDown(); return }
+            if (next >= count) return
             const x = wantedX >= 0 ? wantedX : currentItem.centerX()
             currentIndex = next
             currentItem.selectNear(x)
@@ -147,13 +155,13 @@ FocusScope {
         }
         Keys.onUpPressed: moveRow(-1)
         Keys.onDownPressed: moveRow(1)
+        Keys.onLeftPressed: root.exitLeft()  // the row itself takes it, except on its first card
 
         delegate: FocusScope {
             id: row
             required property var modelData
             required property int index
             readonly property var items: modelData.items
-            readonly property bool people: items[0].kind === "person"
             property alias currentIndex: cards.currentIndex
 
             width: ListView.view.width
@@ -173,8 +181,8 @@ FocusScope {
             Text {
                 id: heading
                 visible: text !== ""
-                height: visible ? Math.round(root.titlePx * 1.7) : 0
-                x: root.margin
+                height: visible ? Math.round(root.titlePx * 1.4) : 0
+                x: root.leftMargin
                 verticalAlignment: Text.AlignVCenter
                 text: row.modelData.title
                 color: row.activeFocus ? Theme.textStrong : Theme.textDim
@@ -191,20 +199,21 @@ FocusScope {
                 anchors.top: heading.bottom
                 anchors.topMargin: pad
                 width: parent.width
-                height: currentItem ? currentItem.implicitHeight : 0
+                // from the first card: "Show all" has no text under it
+                height: root.cardWidth && count > 0 && itemAtIndex(0) ? itemAtIndex(0).implicitHeight : currentItem ? currentItem.implicitHeight : 0
                 orientation: ListView.Horizontal
                 spacing: root.gap
-                leftMargin: root.margin
-                rightMargin: root.margin
+                leftMargin: root.leftMargin
+                rightMargin: root.rightMargin
                 model: row.items
                 keyNavigationEnabled: true
                 boundsBehavior: Flickable.StopAtBounds
-                interactive: contentWidth > width - 2 * root.margin
+                interactive: contentWidth > width - root.leftMargin - root.rightMargin
                 cacheBuffer: Math.max(0, width)
                 highlightMoveDuration: 260
                 highlightRangeMode: ListView.ApplyRange
-                preferredHighlightBegin: root.margin
-                preferredHighlightEnd: width - root.margin
+                preferredHighlightBegin: root.leftMargin
+                preferredHighlightEnd: width - root.rightMargin
                 onCurrentIndexChanged: if (activeFocus) list.wantedX = -1
 
                 delegate: Loader {
@@ -213,17 +222,22 @@ FocusScope {
                     required property int index
                     width: root.cardWidth
                     z: activeFocus ? 1 : 0
-                    sourceComponent: modelData.kind === "person" ? personCard : posterCard
+                    sourceComponent: ({ person: personCard, more: moreCard })[modelData.kind] || posterCard
                     onLoaded: item.focus = true
 
                     function choose() {
                         list.currentIndex = row.index
                         cards.currentIndex = index
-                        root.chosen(modelData.kind, modelData.type, modelData.id)
+                        if (modelData.kind === "more") root.moreRequested()
+                        else root.chosen(modelData.kind, modelData.type, modelData.id)
                     }
                     Component {
                         id: posterCard
                         PosterCard { width: root.cardWidth; media: slot.modelData; textPx: root.textPx; onChosen: slot.choose() }
+                    }
+                    Component {
+                        id: moreCard
+                        MoreCard { width: root.cardWidth; text: "Show all"; textPx: root.textPx; onChosen: slot.choose() }
                     }
                     Component {
                         id: personCard
