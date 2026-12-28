@@ -25,10 +25,16 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Not done:** recent searches and suggestions, which the HIG recommends. The backend has no call for them, and the TV is shared: the HIG itself warns that people may not want their history shown to others.
 
 ### Filters are a visible row, starting at All
-- **Decision:** All, Movies & TV, Movies, TV shows and People stand under the field. OK picks one and searches again at once. The placeholder text follows the filter.
+- **Decision:** All, Movies & TV, Movies, TV shows and People stand under the field. OK picks one and it takes effect at once. The placeholder text follows the filter.
 - **Source:** HIG, Search fields: "Use a scope bar to filter among clearly defined search categories" and "Default to a broader scope and let people refine it as they need."
 - **Why here:** five choices fit in one row, and the chips look like those on `PersonPage`: white pill for focus, white text with an amber underline for the one in use.
 - **Not done:** switching as soon as a chip gets focus, like the tabs in the top bar. Walking from All to People would send three searches nobody asked for.
+
+### Changing the filter keeps what is already found
+- **Decision:** going from All to Movies with the same text shows the movies All already found, and fetches the full list silently. A filter that has been answered for this text isn't asked again. New text starts over.
+- **Source:** the project owner's idea after testing. It fits HIG, [Loading](https://developer.apple.com/design/human-interface-guidelines/loading): "Show something as soon as possible."
+- **Why here:** the results are already there, so an empty page and a wait make no sense.
+- **Not done:** showing Movies under All while All loads. The missing people and shows would then push everything around. If the silent request gets no answer in 10 seconds, a line above the results says so.
 
 ## Results
 

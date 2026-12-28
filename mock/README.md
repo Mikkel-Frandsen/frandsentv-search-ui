@@ -24,6 +24,7 @@ folder: after a QML change, just start it again.
 
 By default every other request takes 1.8 s and the rest 0.25 s, so answers overtake
 each other. The terminal shows each request, each answer, and `resultSelected(...)`.
+All answers with the best 20 matches, the other filters with everything they have.
 To see which answers the page throws away, start it with `QT_LOGGING_RULES="qml.debug=true"`.
 
 Words that make the backend misbehave:

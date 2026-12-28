@@ -143,6 +143,8 @@ QVariantList MockBackend::find(const QString &type, const QString &text) const
         return std::pair(group, name.size());
     };
     std::stable_sort(out.begin(), out.end(), [&](const QVariant &a, const QVariant &b) { return rank(a) < rank(b); });
+    if (type == "multi")
+        out = out.mid(0, 20);           // All gives the best 20, a filter gives everything it has
     return out;
 }
 

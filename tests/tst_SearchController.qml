@@ -99,6 +99,61 @@ TestCase {
         c.setFilter("person")
         compare(fake.calls.length, 2)
     }
+    function mixed() {
+        return [movie(1, "Film"), { kind: "person", id: 2, name: "Actor" }, { kind: "media", type: "tv", tmdbId: 3, title: "Show" }]
+    }
+    function test_filterShowsPartOfAllWhileFetching() {
+        fake.searchResultsReceived(ask("pasta"), mixed())
+        for (const [filter, part] of [["movie", "Film"], ["tv", "Show"], ["person", "Actor"], ["media", "Film,Show"]]) {
+            const n = fake.calls.length
+            c.setFilter(filter)
+            compare(shown(), part)
+            compare(fake.calls.length, n + 1)
+            compare(fake.calls[n].type, filter)
+            compare(c.silent, true)
+        }
+        fake.searchResultsReceived(last(), [movie(1, "Film"), movie(4, "Film 2")])
+        compare(shown(), "Film,Film 2")
+        compare(c.silent, false)
+    }
+    function test_filterAnsweredBeforeIsNotAskedAgain() {
+        fake.searchResultsReceived(ask("pasta"), mixed())
+        c.setFilter("person")
+        const late = last()
+        c.setFilter("multi")
+        compare(shown(), "Film,Actor,Show")
+        compare(c.waiting, false)
+        fake.answer(late, "late")                // for People, which is no longer shown
+        compare(shown(), "Film,Actor,Show")
+        wait(400)                                // no delayed search, no timeout
+        compare(fake.calls.length, 2)
+        compare(c.failed, false)
+    }
+    function test_filterAfterNewTextDoesNotUseOldResults() {
+        fake.searchResultsReceived(ask("pasta"), mixed())
+        c.text = "pastas"
+        c.setFilter("movie")
+        compare(shown(), "")
+        compare(c.status, "loading")
+        compare(fake.calls[1].text, "pastas")
+    }
+    function test_nothingInAllForTheFilterIsLoadingNotEmpty() {
+        fake.answer(ask("pasta"), "Film")
+        c.setFilter("person")
+        compare(c.status, "loading")
+        fake.answer(last(), "")
+        compare(c.status, "empty")
+    }
+    function test_previewStaysWhenItsAnswerNeverComes() {
+        fake.searchResultsReceived(ask("pasta"), mixed())
+        c.setFilter("movie")
+        tryCompare(c, "failed", true)
+        compare(shown(), "Film")
+        c.setFilter("multi")
+        compare(c.failed, false)
+        c.setFilter("movie")                     // asked again: it was never answered
+        compare(fake.calls.length, 3)
+    }
     function test_filterWithoutTextDoesNotSearch() {
         c.setFilter("tv")
         wait(50)

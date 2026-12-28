@@ -253,7 +253,7 @@ FocusScope {
             height: 3
             clip: true
             visible: opacity > 0
-            opacity: controller.busy && controller.status === "results" ? 1 : 0
+            opacity: controller.busy && !controller.silent && controller.status === "results" ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 250 } }
             Rectangle { anchors.fill: parent; radius: 1.5; color: "#1FFFFFFF" }
             Rectangle {
@@ -280,7 +280,8 @@ FocusScope {
             height: implicitHeight
             u: root.u
             visible: controller.failed && controller.status === "results"
-            text: "No answer for “" + controller.query + "”. These are the results for “" + controller.shownQuery + "”."
+            text: controller.silent ? "The rest of the results for “" + controller.query + "” didn't arrive."
+                : "No answer for “" + controller.query + "”. These are the results for “" + controller.shownQuery + "”."
             action: "Try again"
             Keys.onLeftPressed: root.focusHome()
             onTriggered: root.searchFromMessage(() => controller.retry())

@@ -14,6 +14,10 @@ import "SearchIds.js" as Ids
 //   - for a request that was really sent from here        (<= latestId)
 // So while you type "batman", the answer for "bat" may fill the screen as long
 // as nothing newer has, and it can never replace the answer for "batman".
+//
+// Changing the filter with the same text uses what is already here: a filter
+// that was answered before is not asked again, and one that wasn't starts with
+// the matching part of a wider answer while its own is fetched.
 Item {
     id: root
     visible: false
@@ -44,6 +48,12 @@ Item {
     property string shownQuery: ""           // what the results on screen are for
     property var asked: ({})                 // request number -> its text, while it may still be answered
 
+    property var answers: ({})               // filter -> its results, all for answersQuery
+    property string answersQuery: ""
+    property bool preview: false             // results are part of a wider filter's answer
+    // Fetching the rest of a preview: nothing to tell the user about
+    readonly property bool silent: preview && query === shownQuery
+
     // On query, not on text: query is bound to text, and still has its old value in onTextChanged
     onQueryChanged: {
         if (query === "") { reset(); return }
@@ -57,8 +67,25 @@ Item {
         if (f === filter) return
         filter = f
         floorId = latestId                   // whatever was asked before is for another filter
-        results = []
+        const known = answersQuery === query ? answers : {}
+        if (query !== "" && known[f]) {
+            debounce.stop()
+            timeout.stop()
+            waiting = false
+            failed = false
+            sentQuery = query
+            show(known[f], query, false)
+            return
+        }
+        const wider = (f === "movie" || f === "tv") && known.media || known.multi || []
+        show(wider.filter(r => belongs(r, f)), query, true)
         if (query !== "") send()
+    }
+    function belongs(r, f) { return f === "multi" || r.kind === f || (r.kind === "media" && r.type === f) }
+    function show(list, forQuery, isPreview) {
+        shownQuery = forQuery
+        preview = isPreview && list.length > 0
+        results = list
     }
 
     function retry() { if (query !== "") send() }
@@ -78,7 +105,9 @@ Item {
         floorId = latestId                   // late answers are ignored from here
         sentQuery = ""
         asked = {}
-        results = []
+        answers = {}
+        answersQuery = ""
+        show([], "", false)
         waiting = false
         failed = false
     }
@@ -102,14 +131,20 @@ Item {
             return
         }
         shownId = id
-        shownQuery = asked[id] || ""
+        const forQuery = asked[id] || ""
         for (const old of Object.keys(asked)) if (Number(old) <= id) delete asked[old]
         if (id === latestId) {
             timeout.stop()
             waiting = false
             failed = false
         }
-        results = Array.from(list || []).map(normalise).filter(r => r !== null)
+        const found = Array.from(list || []).map(normalise).filter(r => r !== null)
+        if (forQuery !== answersQuery) {
+            answers = {}
+            answersQuery = forQuery
+        }
+        answers[filter] = found
+        show(found, forQuery, false)
     }
 
     // One shape for both kinds, with every id as text. A result without an id
