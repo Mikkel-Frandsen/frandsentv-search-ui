@@ -9,15 +9,27 @@ light and purifier control, rewritten for Linux.
 
 ## What the TV computer needs
 
-Bluetooth within reach of the light, and:
+Bluetooth within reach of the light, and Qt 6.7 or newer (Debian 13 has 6.8, Debian 12 is too old).
 
 ```sh
+# Debian
+sudo apt install bluez qt6-base-dev qt6-websockets-dev
+# Arch
 sudo pacman -Syu bluez bluez-utils qt6-websockets
+
 sudo systemctl enable --now bluetooth
 bluetoothctl list        # should print a controller
 ```
 
 ## Try it without the app
+
+On Debian, the demo also needs:
+
+```sh
+sudo apt install build-essential cmake ninja-build qt6-declarative-dev qml6-module-qtquick \
+    qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-templates \
+    qml6-module-qtquick-window qml6-module-qtqml-workerscript
+```
 
 From the repository's folder, with the demo from [mock/README.md](../mock/README.md):
 
