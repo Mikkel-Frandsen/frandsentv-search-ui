@@ -177,10 +177,10 @@ Same format as above. The controls come from the project owner's [night app](htt
 - **Not done:** colours and scenes. The night app has none either.
 
 ### The purifier waits for OK
-- **Decision:** Left and Right only pick Off, Sleep or Turbo, and OK sets it. An amber line marks what it does now, and blinks until the purifier has confirmed.
+- **Decision:** Left and Right only pick Off, Sleep, Medium or Turbo, and OK sets it. An amber line marks what it does now, and blinks until the purifier has confirmed.
 - **Source:** my own judgement.
 - **Why here:** each change goes through Philips' cloud and takes seconds, so walking past Turbo must not start it.
-- **Not done:** Auto. The projects this builds on disagree about its number on the AC0650.
+- **Not done:** Auto. The AC0650 doesn't seem to have it. One project lists 1 as Auto, but [another](https://github.com/atdr/homebridge-philipsair-platform) says it is Medium.
 
 ### Connected only while the panel is open
 - **Decision:** opening the panel connects and reads the state, closing it finishes the last change and disconnects.

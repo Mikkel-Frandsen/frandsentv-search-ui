@@ -12,7 +12,7 @@ class PurifierLink : public QObject
     Q_OBJECT
 
 public:
-    enum Mode { Unknown, Off, Sleep, Turbo, Other };    // Other: on, in a mode that isn't offered here
+    enum Mode { Unknown, Off, Sleep, Medium, Turbo, Other };    // Other: on, in a mode that isn't offered here
 
     PurifierLink(PhilipsAccount *account, const QString &purifierId, const QUrl &server, QObject *parent = nullptr);
 

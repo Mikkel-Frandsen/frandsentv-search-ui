@@ -115,6 +115,8 @@ Item {
                 tryVerify(() => key() === "purifier")
                 press(Qt.Key_Right, Qt.Key_Return)
                 compare(last(), "setPurifier sleep")
+                press(Qt.Key_Right, Qt.Key_Return)
+                compare(last(), "setPurifier medium")
                 press(Qt.Key_Right, Qt.Key_Right, Qt.Key_Return)
                 compare(last(), "setPurifier turbo")
             }

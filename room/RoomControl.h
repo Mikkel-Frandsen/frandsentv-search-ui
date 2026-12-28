@@ -20,7 +20,7 @@ class RoomControl : public QObject
     Q_PROPERTY(QVariantList lights READ lights NOTIFY lightsChanged)
     // { searching, pairing (address or ""), error, found: [{ address, name }] }
     Q_PROPERTY(QVariantMap finder READ finder NOTIFY finderChanged)
-    // { available, added, name, mode ("" | "off" | "sleep" | "turbo" | "other"), busy, error,
+    // { available, added, name, mode ("" | "off" | "sleep" | "medium" | "turbo" | "other"), busy, error,
     //   signIn ("" | "sending" | "code" | "checking"), signInError, idsFile }
     Q_PROPERTY(QVariantMap purifier READ purifier NOTIFY purifierChanged)
 
@@ -45,7 +45,7 @@ public:
     Q_INVOKABLE void addLight(const QString &address);                          // one of finder.found
     Q_INVOKABLE void removeLight(const QString &address);
 
-    Q_INVOKABLE void setPurifier(const QString &mode);                          // "off", "sleep", "turbo"
+    Q_INVOKABLE void setPurifier(const QString &mode);                          // "off", "sleep", "medium", "turbo"
     Q_INVOKABLE void sendCode(const QString &email);
     Q_INVOKABLE void signIn(const QString &code);
     Q_INVOKABLE void cancelSignIn();

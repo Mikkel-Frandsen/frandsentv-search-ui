@@ -225,11 +225,14 @@ private slots:
         QTRY_VERIFY(!purifier()["busy"].toBool());
         QCOMPARE(philips->commands, QStringList({"power 1", "mode 17"}));
         QVERIFY(philips->on && philips->mode == 17);
+        room->setPurifier("medium");
+        QTRY_VERIFY(!purifier()["busy"].toBool());
+        QCOMPARE(purifier()["mode"].toString(), "medium");
         room->setPurifier("turbo");
         QTRY_VERIFY(!purifier()["busy"].toBool());
         room->setPurifier("off");
         QTRY_VERIFY(!purifier()["busy"].toBool());
-        QCOMPARE(philips->commands.mid(2), QStringList({"mode 18", "power 0"}));
+        QCOMPARE(philips->commands.mid(2), QStringList({"mode 1", "mode 18", "power 0"}));
         QCOMPARE(purifier()["error"].toString(), "");
     }
     void sendsAgainUntilConfirmed()

@@ -116,7 +116,7 @@ void RoomControl::removeLight(const QString &address)
 
 QVariantMap RoomControl::purifier() const
 {
-    static const QStringList names{"", "off", "sleep", "turbo", "other"};
+    static const QStringList names{"", "off", "sleep", "medium", "turbo", "other"};
     return {{"available", m_account != nullptr}, {"added", m_purifier != nullptr}, {"name", m_purifierName},
             {"mode", m_purifier ? names.at(m_purifier->mode()) : QString()},
             {"busy", m_purifier && m_purifier->busy()}, {"error", m_purifier ? m_purifier->error() : QString()},
@@ -133,7 +133,8 @@ void RoomControl::setPurifier(const QString &mode)
 {
     if (!m_purifier)
         return;
-    m_purifier->set(mode == "off" ? PurifierLink::Off : mode == "turbo" ? PurifierLink::Turbo : PurifierLink::Sleep);
+    m_purifier->set(mode == "off" ? PurifierLink::Off : mode == "medium" ? PurifierLink::Medium
+                  : mode == "turbo" ? PurifierLink::Turbo : PurifierLink::Sleep);
     if (!m_open)
         m_purifier->release();
 }

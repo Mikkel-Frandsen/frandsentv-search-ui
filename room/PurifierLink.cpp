@@ -9,8 +9,19 @@
 namespace {
 const QString modeKey = QStringLiteral("D0310C");
 const QString powerKey = QStringLiteral("D0310D");      // the fan's speed: 0 is off
-constexpr int sleepNumber = 17;
-constexpr int turboNumber = 18;
+
+// The AC0650 has no Auto. 1 is Medium: https://github.com/atdr/homebridge-philipsair-platform
+int numberOf(PurifierLink::Mode mode)
+{
+    return mode == PurifierLink::Medium ? 1 : mode == PurifierLink::Turbo ? 18 : 17;
+}
+PurifierLink::Mode modeOf(int number)
+{
+    for (PurifierLink::Mode mode : {PurifierLink::Sleep, PurifierLink::Medium, PurifierLink::Turbo})
+        if (numberOf(mode) == number)
+            return mode;
+    return PurifierLink::Other;
+}
 constexpr int maxTicks = 9;                             // times 2 seconds
 }
 
@@ -147,7 +158,7 @@ void PurifierLink::readStatus(const QJsonObject &message)
     if (!*m_isOn)
         m_mode = Off;
     else if (m_modeNumber)
-        m_mode = *m_modeNumber == sleepNumber ? Sleep : *m_modeNumber == turboNumber ? Turbo : Other;
+        m_mode = modeOf(*m_modeNumber);
     if (m_wanted != Unknown && m_mode == m_wanted)
         return finishWanted();
     emit changed();
@@ -179,7 +190,7 @@ void PurifierLink::sendWanted()
         publish("$aws/things/da-" + m_id + "/shadow/update",
                 {{"state", QJsonObject{{"desired", QJsonObject{{"powerOn", m_wanted != Off}}}}}});
     if (m_wanted != Off)
-        command("setPort", "Control", {{modeKey, m_wanted == Turbo ? turboNumber : sleepNumber}});
+        command("setPort", "Control", {{modeKey, numberOf(m_wanted)}});
     requestStatus();
 }
 

@@ -5,7 +5,7 @@ import "Theme.js" as Theme
 // Lights and air purifier, from the bulb in the top bar.
 //
 // Remote: Up/Down picks a row. On a light, Left/Right dims and OK turns it on or off. On the
-//         purifier, Left/Right picks Off / Sleep / Turbo and OK sets it. Back closes, or goes
+//         purifier, Left/Right picks Off / Sleep / Medium / Turbo and OK sets it. Back closes, or goes
 //         back to the first list.
 //
 // `control` does the work (RoomControl, room/RoomControl.h). It connects when the panel opens and
@@ -22,7 +22,8 @@ Popup {
     readonly property var lights: control ? control.lights : []
     readonly property var finder: control ? control.finder : ({ found: [] })
     readonly property var purifier: control ? control.purifier : ({})
-    readonly property var modes: [{ id: "off", label: "Off" }, { id: "sleep", label: "Sleep" }, { id: "turbo", label: "Turbo" }]
+    readonly property var modes: [{ id: "off", label: "Off" }, { id: "sleep", label: "Sleep" },
+                                  { id: "medium", label: "Medium" }, { id: "turbo", label: "Turbo" }]
     readonly property var steps: [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
     readonly property real s: parent ? parent.height / 1080 : 1
 
@@ -328,7 +329,7 @@ Popup {
                                 }
                             }
 
-                            // Off / Sleep / Turbo. Underlined: what it does now. Filled: what OK would set.
+                            // Off / Sleep / Medium / Turbo. Underlined: what it does now. Filled: what OK would set.
                             Repeater {
                                 model: row.showModes ? root.modes : []
                                 Rectangle {
