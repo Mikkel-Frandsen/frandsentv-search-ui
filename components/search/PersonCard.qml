@@ -23,7 +23,8 @@ FocusScope {
         height: width
         radius: width / 2
         color: Theme.textStrong
-        visible: root.activeFocus
+        opacity: root.activeFocus ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.anim } }
     }
 
     // Initials while the photo loads, or when there is none

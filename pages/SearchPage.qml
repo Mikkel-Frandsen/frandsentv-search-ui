@@ -133,6 +133,11 @@ FocusScope {
         if (text) root.Accessible.announce(text)
     }
 
+    // 0..1: how far the on-screen keyboard is up. The page moves along with it.
+    property bool typing: false
+    property real lift: typing ? 1 : 0
+    Behavior on lift { NumberAnimation { id: liftAnim; duration: 200; easing.type: Easing.OutCubic } }
+
     // ---- layout ---------------------------------------------------------------
     Rectangle { anchors.fill: parent; color: Theme.bg }
     MouseArea { anchors.fill: parent }          // clicks don't reach the page below
@@ -142,7 +147,7 @@ FocusScope {
         focus: true
         u: root.u
         anchors.top: parent.top
-        anchors.topMargin: Math.round((keyboard.visible ? 36 : 60) * root.u)
+        anchors.topMargin: Math.round((60 - 24 * root.lift) * root.u)
         x: root.margin
         width: parent.width - 2 * root.margin
         text: controller.text
@@ -160,7 +165,7 @@ FocusScope {
     Search.FilterBar {
         id: filterBar
         anchors.top: field.bottom
-        anchors.topMargin: Math.round((keyboard.visible ? 10 : 18) * root.u)
+        anchors.topMargin: Math.round((18 - 8 * root.lift) * root.u)
         width: parent.width
         u: root.u
         margin: root.margin
@@ -215,9 +220,9 @@ FocusScope {
     Item {
         id: body
         anchors.top: notice.bottom
-        anchors.topMargin: Math.round((keyboard.visible ? 6 : 20) * root.u)
+        anchors.topMargin: Math.round((20 - 14 * root.lift) * root.u)
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: keyboard.visible ? keyboard.height : 0
+        anchors.bottomMargin: Math.round(keyboard.height * root.lift)
         width: parent.width
 
         Search.SearchSkeleton {
@@ -274,7 +279,12 @@ FocusScope {
         hintSize: Math.max(13, Math.round(20 * root.u))
         keyScale: Math.max(0.4, Math.min((root.width - 32) / 770, Math.max(0.6, root.height / 1080 * 0.94)))
         height: panelHeight
-        y: parent ? parent.height - height : 0
+        y: parent ? parent.height - height * root.lift : 0
+        enter: Transition {}
+        // Stays until it has slid out
+        exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 1; duration: liftAnim.duration } }
+        onAboutToShow: root.typing = true
+        onAboutToHide: root.typing = false
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         Overlay.modal: Item {}
         background: Rectangle {

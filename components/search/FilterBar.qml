@@ -55,6 +55,36 @@ FocusScope {
             // The first label lines up with the page; its pill sticks out, like in NavigationBar
             x: root.margin - root.padX
             spacing: Math.round(10 * root.u)
+            // The focus pill and the underline glide from chip to chip
+            component Glider: Rectangle {
+                property Item chip: null
+                property real inset: 0
+                parent: flick.contentItem
+                x: chip ? row.x + chip.x + inset : 0
+                width: chip ? chip.width - 2 * inset : 0
+                radius: height / 2
+                // Not before the first position is known, and not while resizing
+                property bool glide: false
+                Behavior on x { enabled: glide; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+                Behavior on width { enabled: glide; NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+            }
+            Glider {
+                z: -1
+                chip: chips.count > root.cursor ? chips.itemAt(root.cursor) : null
+                height: root.implicitHeight - 4
+                color: Theme.textStrong
+                glide: root.activeFocus && opacity === 1
+                opacity: root.activeFocus ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
+            Glider {
+                chip: chips.count > root.currentPos ? chips.itemAt(root.currentPos) : null
+                inset: root.padX
+                y: root.implicitHeight - height
+                height: 3
+                color: Theme.accent
+                glide: root.visible
+            }
             Repeater {
                 id: chips
                 model: root.filters
@@ -65,32 +95,25 @@ FocusScope {
                     readonly property bool focused: root.activeFocus && index === root.cursor
                     readonly property bool selected: index === root.currentPos
 
-                    width: label.implicitWidth + 2 * root.padX
+                    width: Math.ceil(boldLabel.advanceWidth) + 2 * root.padX    // no jump when it turns bold
+                    TextMetrics { id: boldLabel; text: chip.modelData.label; font.pixelSize: label.font.pixelSize; font.weight: Font.DemiBold }
                     height: root.implicitHeight
 
                     Rectangle {
                         width: parent.width
                         height: parent.height - 4
                         radius: height / 2
-                        color: chip.focused ? Theme.textStrong : chipArea.containsMouse ? Theme.surfaceHi : "transparent"
+                        color: chipArea.containsMouse && !chip.focused ? Theme.surfaceHi : "transparent"
                         Behavior on color { ColorAnimation { duration: 90 } }
                         Text {
                             id: label
                             anchors.centerIn: parent
                             text: chip.modelData.label
                             color: chip.focused ? Theme.bg : chip.selected ? Theme.textStrong : Theme.textDim
+                            Behavior on color { ColorAnimation { duration: 120 } }
                             font.pixelSize: Math.max(15, Math.round(25 * root.u))
                             font.weight: chip.selected ? Font.DemiBold : Font.Normal
                         }
-                    }
-                    Rectangle {
-                        visible: chip.selected
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: label.implicitWidth
-                        height: 3
-                        radius: 1.5
-                        color: Theme.accent
                     }
                     MouseArea {
                         id: chipArea

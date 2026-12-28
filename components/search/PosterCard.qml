@@ -30,11 +30,19 @@ FocusScope {
         // No quick menu here: a slow press on OK chooses too, instead of doing nothing
         onMenuRequested: root.chosen()
 
-        FilmIcon {
-            visible: !card.artReady
-            anchors.centerIn: parent
-            width: Math.round(root.width * 0.28); height: width
-            color: Theme.textFaint
+        // Fades away when the poster has loaded
+        Rectangle {
+            anchors.fill: parent
+            radius: 8
+            color: Theme.surface
+            opacity: card.artReady ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            FilmIcon {
+                anchors.centerIn: parent
+                width: Math.round(root.width * 0.28); height: width
+                color: Theme.textFaint
+            }
         }
     }
 

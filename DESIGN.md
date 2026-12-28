@@ -62,6 +62,12 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Why here:** `MediaCard` shows the title in place of the poster, and here the title is already underneath.
 - **Not done:** a "no image" text. It would be the most eye-catching thing in the row.
 
+### Things move instead of jumping
+- **Decision:** the filter pill and underline glide, the first results rise into place, posters fade in, and the page moves up together with the keyboard. All of it takes 0.12 to 0.26 seconds. If a new answer holds the same results, nothing on screen changes.
+- **Source:** feedback after the first test on Arch, where the page felt a little stiff. The limits follow HIG, Accessibility: "Be cautious with fast-moving and blinking animations."
+- **Why here:** on a TV you follow the focus with your eyes, and a jump makes you look for it.
+- **Not done:** bounce or overshoot. Nothing else in FrandsenTV does that.
+
 ## Keys and focus
 
 ### Everything is reachable with arrows, OK and Back

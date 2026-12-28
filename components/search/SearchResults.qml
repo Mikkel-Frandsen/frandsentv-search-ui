@@ -29,7 +29,22 @@ FocusScope {
     property var rows: []                    // [{ title, items }]
     readonly property int count: results.length
 
-    onResultsChanged: rebuild(activeFocus)   // new answer: keep your place only if you are in it
+    property string shownJson: "[]"
+    onResultsChanged: {
+        // The same results again ("batma" -> "batman"): leave every card alone
+        const json = JSON.stringify(results)
+        if (json === shownJson) return
+        const wasEmpty = shownJson === "[]"
+        shownJson = json
+        rebuild(activeFocus)                 // keep your place only if you are in it
+        if (wasEmpty && results.length > 0) appear.restart()
+    }
+    // The first results rise into place
+    ParallelAnimation {
+        id: appear
+        NumberAnimation { target: list; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation { target: rise; property: "y"; from: Math.round(24 * root.u); to: 0; duration: 260; easing.type: Easing.OutCubic }
+    }
     onGroupedChanged: rebuild(true)
     onColumnsChanged: rebuild(true)
 
@@ -69,6 +84,7 @@ FocusScope {
 
     ListView {
         id: list
+        transform: Translate { id: rise }
         focus: true
         anchors.fill: parent
         clip: true
@@ -77,7 +93,7 @@ FocusScope {
         bottomMargin: Math.round(40 * root.u)
         cacheBuffer: Math.max(0, height)
         keyNavigationEnabled: false          // moveRow() keeps the column
-        highlightMoveDuration: 180
+        highlightMoveDuration: 260
         highlightRangeMode: ListView.ApplyRange
         preferredHighlightBegin: 0
         preferredHighlightEnd: height
@@ -150,7 +166,7 @@ FocusScope {
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentWidth > width - 2 * root.margin
                 cacheBuffer: Math.max(0, width)
-                highlightMoveDuration: 180
+                highlightMoveDuration: 260
                 highlightRangeMode: ListView.ApplyRange
                 preferredHighlightBegin: root.margin
                 preferredHighlightEnd: width - root.margin

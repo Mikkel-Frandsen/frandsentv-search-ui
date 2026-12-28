@@ -36,7 +36,8 @@ Words that make the backend misbehave:
 | `zzz` | no results |
 
 Titles, years and ids are mock data typed in by hand. Some posters come from TMDB,
-the others are drawn, and a few are missing on purpose to show the placeholders.
+the others are drawn. Three titles (Batman Forever, The Matrix Revolutions, The Wire)
+and every fourth person have no picture on purpose, to show the placeholders.
 
 ## Tests
 
