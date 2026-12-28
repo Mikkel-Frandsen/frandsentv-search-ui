@@ -80,6 +80,10 @@ FocusScope {
         if (item === field) field.focusInput()
         else item.forceActiveFocus()
     }
+    function openKeyboard() {
+        keyboard.leaveTo = ""
+        keyboard.openWith(controller.text, "")
+    }
     function back() {
         if (!field.activeFocus) field.focusInput()
         else if (controller.text !== "") controller.text = ""
@@ -113,7 +117,7 @@ FocusScope {
     }
     // What had the focus may have disappeared, or the results it waited for won't come
     function repairFocus() {
-        if (!visible || keyboard.visible || !activeFocus) return
+        if (!visible || typing || !activeFocus) return
         const waitingInVain = results.activeFocus && (controller.status === "error" || controller.status === "empty")
         const lost = ![field, filterBar, notice, message, results].some(s => s.activeFocus)
         if (waitingInVain || lost) focusStop(message.hasAction ? message : results.count > 0 ? results : field)
@@ -159,7 +163,7 @@ FocusScope {
             controller.searchNow()
             results.forceActiveFocus()
         }
-        onKeyboardRequested: { keyboard.done = false; keyboard.openWith(controller.text, "") }
+        onKeyboardRequested: root.openKeyboard()
     }
 
     Search.FilterBar {
@@ -242,6 +246,7 @@ FocusScope {
             grouped: controller.filter === "multi"
             onChosen: (kind, type, id) => root.resultSelected(kind, type, id)
             onExitUp: root.go(-1)
+            onExitDown: if (keyboard.leaveTo === "above") root.openKeyboard()     // back where you came from
         }
 
         Search.SearchMessage {
@@ -273,9 +278,10 @@ FocusScope {
     // Docked at the bottom, without the dark layer, so the results update in view
     Components.OnScreenKeyboard {
         id: keyboard
-        property bool done: false
+        property string leaveTo: ""          // where focus goes: "" = field, "first" = results, "above" = what is above the keys
+        property real keyX: 0
         showField: false
-        hint: "Done goes to the results · Back closes the keyboard"
+        hint: "Up or Done goes to the results · Back closes the keyboard"
         hintSize: Math.max(13, Math.round(20 * root.u))
         keyScale: Math.max(0.4, Math.min((root.width - 32) / 770, Math.max(0.6, root.height / 1080 * 0.94)))
         height: panelHeight
@@ -292,14 +298,32 @@ FocusScope {
             Rectangle { width: parent.width; height: 1; color: "#1FFFFFFF" }
         }
         onTextChanged: if (visible) controller.text = text
-        onAccepted: done = true
-        onClosed: {
-            if (!root.visible) return
-            if (done && controller.query !== "") {
-                controller.searchNow()
-                results.forceActiveFocus()
-                root.repairFocus()
-            } else field.focusInput()
+        // Focus moves before close(): then it is where it belongs at once, and the popup
+        // has none left to give back to the field
+        onAccepted: { leaveTo = "first"; handOver() }
+        onExitUp: {
+            const key = (curCol + 0.5) / keys[curRow].length        // the top row has keys of one width
+            keyX = width / 2 + (key - 0.5) * 11 * unit
+            leaveTo = "above"
+            handOver()
+            close()
         }
+
+        function handOver() {
+            if (!root.visible) return
+            if (leaveTo === "" || controller.query === "") {
+                if (leaveTo === "above") filterBar.forceActiveFocus()
+                else field.focusInput()
+                return
+            }
+            controller.searchNow()
+            if (message.hasAction) message.forceActiveFocus()
+            else if (controller.status === "empty") {
+                if (leaveTo === "above") filterBar.forceActiveFocus()
+                else field.focusInput()
+            } else if (leaveTo === "above" && results.count > 0) results.enterFromBelow(keyX)
+            else results.forceActiveFocus()
+        }
+        onClosed: if (leaveTo === "") handOver()
     }
 }

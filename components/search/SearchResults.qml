@@ -19,6 +19,7 @@ FocusScope {
 
     signal chosen(string kind, string type, string id)
     signal exitUp()
+    signal exitDown()                        // Down on the last row
 
     readonly property int gap: Math.max(14, Math.round(32 * u))
     readonly property int columns: Math.max(2, Math.floor((width - 2 * margin + gap) / (Math.max(130, 236 * u) + gap)))
@@ -76,6 +77,21 @@ FocusScope {
         }
         if (hadFocus) list.forceActiveFocus()
     }
+    // Coming up from below (the on-screen keyboard): to the card nearest to x, in the
+    // last group, or in a grid in the lowest row that is mostly in view
+    function enterFromBelow(x) {
+        let r = rows.length - 1
+        if (!grouped)
+            while (r > 0) {
+                const row = list.itemAtIndex(r)
+                if (row && row.y + row.height * 0.5 <= list.contentY + list.height) break
+                --r
+            }
+        list.currentIndex = Math.max(0, r)
+        if (list.currentItem) list.currentItem.selectNear(x)
+        list.wantedX = -1
+        list.forceActiveFocus()
+    }
     function currentKey() {
         const row = list.currentItem
         const item = row && row.items[row.currentIndex]
@@ -98,12 +114,31 @@ FocusScope {
         preferredHighlightBegin: 0
         preferredHighlightEnd: height
 
+        // The view changed height (keyboard, window): bring the whole focused row back in
+        onHeightChanged: if (activeFocus) settle.restart()
+        Timer {
+            id: settle
+            interval: 60
+            onTriggered: {
+                const row = list.currentItem
+                if (!row) return
+                const from = list.contentY
+                list.positionViewAtIndex(list.currentIndex, ListView.Contain)
+                const to = list.contentY
+                if (to === from) return
+                list.contentY = from
+                settleMove.to = to
+                settleMove.restart()
+            }
+        }
+        NumberAnimation { id: settleMove; target: list; property: "contentY"; duration: 180; easing.type: Easing.OutCubic }
+
         property real wantedX: -1            // column to aim for over several Up/Down presses
 
         function moveRow(d) {
             const next = currentIndex + d
             if (next < 0) { root.exitUp(); return }
-            if (next >= count) return
+            if (next >= count) { root.exitDown(); return }
             const x = wantedX >= 0 ? wantedX : currentItem.centerX()
             currentIndex = next
             currentItem.selectNear(x)

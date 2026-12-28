@@ -102,8 +102,9 @@ Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://develope
 - **Decision:** the existing `OnScreenKeyboard`, docked at the bottom without its dark layer. It types straight into the search field, and results update above it.
 - **Source:** HIG, [Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards): "keep important parts of your interface visible while the virtual keyboard is onscreen". HIG, Search fields, tvOS shows the keyboard and results together.
 - **Why here:** you can stop typing the moment you see the title.
+- **Leaving it:** Up from the top row goes to People, or to the lowest titles in view when there are no people. Down past the last row brings the keyboard back. Done goes to the first result, Back to the field. This came out of testing: having to close the keyboard first felt like an extra step.
 - **Not done:** the keyboard above the results, as on tvOS. `OnScreenKeyboard` sits at the bottom everywhere else in FrandsenTV. It also doesn't open by itself, since the page is used with real keyboards too.
-- **Changed in the component:** `showField`, `hint`, `hintSize` and `keyScale`, all with defaults that keep it as it was for the category editor and the settings.
+- **Changed in the component:** `showField`, `hint`, `hintSize` and `keyScale`, plus an `exitUp()` signal, all with defaults that keep it as it was for the category editor and the settings.
 
 ## States
 

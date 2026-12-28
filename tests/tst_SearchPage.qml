@@ -140,6 +140,48 @@ Item {
             wait(250)
             compare(chosen(), "media|movie|100")
         }
+        function openKeyboardWith(list) {
+            press(Qt.Key_Return)
+            wait(250)
+            keyClick("m")
+            tryCompare(fake.calls, "length", 1)
+            answer(list)
+        }
+        function test_upFromTheKeyboardGoesToPeople() {
+            openKeyboardWith(movies(9).concat(people(3)))
+            press(Qt.Key_Up, Qt.Key_Up)              // letters, numbers, out; no waiting for the animation
+            compare(chosen(), "person||501")         // nearest to where the key was
+            wait(300)
+            compare(chosen(), "person||501")
+            press(Qt.Key_Up)
+            compare(chosen().split("|")[0], "media")
+            press(Qt.Key_Down, Qt.Key_Down)          // past the last row: the keyboard is back
+            wait(250)
+            press(Qt.Key_Return)
+            tryCompare(fake.calls, "length", 2)
+            compare(fake.calls[1].text, "mq")
+        }
+        function test_upFromTheKeyboardWithoutPeople() {
+            openKeyboardWith(movies(9))
+            press(Qt.Key_Up, Qt.Key_Up)
+            compare(chosen().split("|")[0], "media")
+        }
+        function test_upFromAnEmptyKeyboardGoesToTheFilters() {
+            press(Qt.Key_Return)
+            wait(250)
+            press(Qt.Key_Up, Qt.Key_Up, Qt.Key_Right, Qt.Key_Return)
+            wait(250)
+            keyClick("m")
+            tryCompare(fake.calls, "length", 1)
+            compare(fake.calls[0].type, "media")
+        }
+        function test_downOpensNoKeyboardIfYouTypedYourself() {
+            type("m")
+            answer(movies(2))
+            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Down)
+            wait(250)
+            compare(chosen(), "media|movie|100")
+        }
         function test_windowSizes_data() {
             return [{ tag: "phone", w: 360, h: 640 }, { tag: "small", w: 800, h: 480 }, { tag: "720p", w: 1280, h: 720 },
                     { tag: "1080p", w: 1920, h: 1080 }, { tag: "4K", w: 3840, h: 2160 }]

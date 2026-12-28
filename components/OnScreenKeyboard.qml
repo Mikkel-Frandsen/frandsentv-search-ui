@@ -18,6 +18,7 @@ Popup {
     property int maxLength: 60
     property bool shift: false          // one-shot: next letter is uppercase
     signal accepted(string text)
+    signal exitUp()                     // Up on the top row
 
     // For a page that shows the text itself and keeps its content in view (SearchPage)
     property bool showField: true
@@ -73,7 +74,8 @@ Popup {
     }
     function moveVertical(dir) {
         const r = curRow + dir
-        if (r < 0 || r >= keys.length) return
+        if (r < 0) { exitUp(); return }
+        if (r >= keys.length) return
         curCol = colAt(r, centerOf(curRow, curCol))
         curRow = r
     }
