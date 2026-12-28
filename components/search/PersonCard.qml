@@ -4,21 +4,25 @@ import "../Theme.js" as Theme
 
 // A person in the results: round photo with the name under it, focus as a white
 // ring without scaling, like the cast row on the details page (CastRow).
+// Beside posters the card is as tall as they are, with the name in line with the titles.
 FocusScope {
     id: root
 
     property var person: ({})
     property real textPx: 16
+    property bool besidePosters: false
     signal chosen()
 
     readonly property int ring: Theme.focusRing + 1
-    readonly property int photo: Math.round(width * 0.8)
+    readonly property int photo: besidePosters ? width - 2 * ring : Math.round(width * 0.8)
+    readonly property int artHeight: besidePosters ? Math.round(width * 1.5) : photo + 2 * ring      // the photo's share of the card
 
-    implicitHeight: photo + 2 * ring + 8 + Math.ceil(textPx * 2.7)
+    implicitHeight: artHeight + 8 + Math.ceil(textPx * 2.7)
 
     Rectangle {
         id: ringRect
         anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round((root.artHeight - height) / 2)
         width: root.photo + 2 * root.ring
         height: width
         radius: width / 2
@@ -69,8 +73,7 @@ FocusScope {
     }
 
     Text {
-        anchors.top: ringRect.bottom
-        anchors.topMargin: 8
+        y: root.artHeight + 8
         width: parent.width
         text: root.person.title
         color: root.activeFocus ? Theme.textStrong : Theme.text

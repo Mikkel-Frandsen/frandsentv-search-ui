@@ -297,7 +297,6 @@ FocusScope {
                 anchors.fill: parent
                 visible: controller.status === "loading"
                 layout: results
-                grouped: controller.filter === "multi"
                 people: controller.filter === "person"
             }
 
@@ -308,9 +307,8 @@ FocusScope {
                 leftMargin: content.pad
                 rightMargin: root.margin
                 results: controller.results
-                grouped: controller.filter === "multi"
+                mixed: controller.filter === "multi"
                 onChosen: (kind, type, id) => root.resultSelected(kind, type, id)
-                onMoreRequested: { results.forceActiveFocus(); controller.setFilter("media") }
                 onExitUp: root.go(-1)
                 onExitLeft: if (!root.narrow) root.focusKeyboard()
             }

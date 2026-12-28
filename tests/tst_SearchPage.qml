@@ -59,17 +59,29 @@ Item {
             return null
         }
 
-        function test_groupedNavigation() {
+        function test_allMixesPeopleAndTitlesInOrder() {
             type("m")
-            answer(movies(6).concat(people(3)))
+            const m = movies(7), p = people(3)
+            answer([p[0], m[0], p[1], m[1], m[2], m[3], m[4], p[2], m[5]])      // rows of 6 and 3
             press(Qt.Key_Down, Qt.Key_Down)
+            compare(chosen(), "person||500")
+            press(Qt.Key_Right)
             compare(chosen(), "media|movie|100")
-            press(Qt.Key_Right, Qt.Key_Right)
-            compare(chosen(), "media|movie|102")
+            press(Qt.Key_Right)
+            compare(chosen(), "person||501")
             press(Qt.Key_Down)
+            compare(chosen(), "media|movie|105")
+            press(Qt.Key_Left)
             compare(chosen(), "person||502")
-            press(Qt.Key_Left, Qt.Key_Up)
-            compare(chosen(), "media|movie|101")
+            press(Qt.Key_Up)
+            compare(chosen(), "media|movie|100")
+        }
+        function test_namesLineUpWithTitles() {
+            type("m")
+            answer(people(1).concat(movies(1)))
+            wait(400)                                // the first results rise into place
+            const y = name => find(name).mapToItem(page, 0, 0).y
+            compare(y("Person 0"), y("Movie 0"))
         }
         function test_gridKeepsTheColumnOverAShortRow() {
             type("m")
@@ -80,23 +92,6 @@ Item {
             compare(chosen(), "media|movie|107")
             press(Qt.Key_Up)
             compare(chosen(), "media|movie|103")
-        }
-        function test_showAllOpensTheFilter() {
-            type("m")
-            answer(movies(30).concat(people(3)))     // 11 titles and "Show all"
-            press(Qt.Key_Down, Qt.Key_Down, Qt.Key_Down)
-            for (let i = 0; i < 5; ++i) press(Qt.Key_Right)
-            verify(find("Show all"))
-            press(Qt.Key_Return)
-            compare(selected.count, 0)
-            compare(fake.calls[fake.calls.length - 1].type, "media")
-            answer(movies(30))
-            compare(chosen(), "media|movie|100")
-        }
-        function test_twoFullRowsNeedNoShowAll() {
-            type("m")
-            answer(movies(12))
-            verify(!find("Show all"))
         }
         function test_enterAfterTypingWaitsInTheResults() {
             type("m")

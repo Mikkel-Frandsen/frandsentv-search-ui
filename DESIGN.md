@@ -32,11 +32,11 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 
 ## Results
 
-### All shows two rows of titles, then People
-- **Decision:** under All, Movies & TV fills at most two rows. If there are more, the last card is "Show all", which switches to the Movies & TV filter. People follow in one row that scrolls sideways. The other filters fill the page with a grid.
-- **Source:** HIG, Search fields: "consider categorizing them to help people find what they want". The two rows come from testing: with one row of large posters, too little was visible. The choice of two is my own judgement.
-- **Why here:** 11 titles are in view at 1080p instead of 6, and People is never more than two rows down.
-- **Not done:** one long grid with People at the end, because 30 movies would put People five rows down. Titles and people are not mixed in one grid either: round photos and tall posters make uneven rows. Inside each group the order is the backend's.
+### All mixes titles and people, best match first
+- **Decision:** every filter shows one grid, in the order the backend sends. Under All, people stand between the titles. Their cards are as tall as the posters, with the name in line with the titles, so the rows stay even.
+- **Source:** the project owner's choice after testing. The brief first asked for two groups under All. HIG, Search fields, also suggests grouping ("consider categorizing them to help people find what they want").
+- **Why here:** the backend already sorts by the most likely match, and groups hid that: "tom" put Tom Hanks below the movies. At 1080p, 12 results are in view.
+- **Not done:** headings, or a sideways row per kind. The filters Movies & TV and People still show one kind at a time.
 
 ### People are round, titles are posters
 - **Decision:** people get a round photo with a ring for focus, as in `CastRow`, and initials when there is no photo.
@@ -101,9 +101,9 @@ Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://develope
 ### The keyboard stands beside the results
 - **Decision:** a small keyboard, a to z with æ, ø, å and digits, is always at the left. Results update beside it. It dims while you browse, but nothing moves.
 - **Source:** picked from three sketches after testing, with Apple's tvOS search screen as the reference for the arrangement. HIG, [Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards): "keep important parts of your interface visible while the virtual keyboard is onscreen".
-- **Why here:** you see two rows of titles while typing, and stop as soon as the right one is there.
+- **Why here:** you see two rows of results while typing, and stop as soon as the right one is there.
 - **Moving:** Right from the last key in a row goes to the results next to it. Left from the first card returns to the key you left. Up from the top keys goes to the filters.
-- **Not done:** folding it away while you browse, which would show 15 titles but shift the posters every time. `OnScreenKeyboard` isn't used, because it is a popup over the whole window. `SideKeyboard.qml` borrows its colors and key shapes instead; the keys and icons are not Apple's.
+- **Not done:** folding it away while you browse, which would show 16 results but shift the posters every time. `OnScreenKeyboard` isn't used, because it is a popup over the whole window. `SideKeyboard.qml` borrows its colors and key shapes instead; the keys and icons are not Apple's.
 - **Narrow windows** (under 760 px): there is no room beside the results, so the keyboard opens above them with OK in the field.
 
 ## States

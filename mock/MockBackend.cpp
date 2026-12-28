@@ -7,6 +7,9 @@
 #include <QPainter>
 #include <QTimer>
 
+#include <algorithm>
+#include <utility>
+
 namespace {
 
 struct Media { const char *type; int id; const char *title; int year; const char *poster; };
@@ -130,6 +133,16 @@ QVariantList MockBackend::find(const QString &type, const QString &text) const
         if (r[kind == "person" ? "name" : "title"].toString().contains(text, Qt::CaseInsensitive))
             out << r;
     }
+    // Best match first, people and titles together: names that start with the
+    // text, then other words that do, then the rest. Shorter names win a tie.
+    const auto rank = [&text](const QVariant &v) {
+        const QVariantMap r = v.toMap();
+        const QString name = r[r["kind"] == "person" ? "name" : "title"].toString();
+        const int group = name.startsWith(text, Qt::CaseInsensitive) ? 0
+            : name.contains(' ' + text, Qt::CaseInsensitive) ? 1 : 2;
+        return std::pair(group, name.size());
+    };
+    std::stable_sort(out.begin(), out.end(), [&](const QVariant &a, const QVariant &b) { return rank(a) < rank(b); });
     return out;
 }
 

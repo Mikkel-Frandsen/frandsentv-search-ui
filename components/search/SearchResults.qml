@@ -1,10 +1,10 @@
 import QtQuick
 import "../Theme.js" as Theme
 
-// The results as rows of cards.
-//   grouped: up to two rows of titles, then one row of people that scrolls
-//            sideways, so people stay close (the All filter)
-//   else:    one grid, cut into rows of `columns` cards
+// The results as one grid, cut into rows of `columns` cards, in the order the
+// backend sent them.
+//   mixed: people and titles stand between each other (the All filter), so
+//          people get cards as tall as the posters
 //
 // Left/Right moves along a row, Up/Down to the nearest card in the next row.
 // Up from the first row emits exitUp(). The item can hold focus while it is
@@ -13,13 +13,12 @@ FocusScope {
     id: root
 
     property var results: []
-    property bool grouped: false
+    property bool mixed: false
     property real u: 1                       // page scale, see SearchPage
     property int leftMargin: 64              // room beside the cards, also for the focused card's growth
     property int rightMargin: 64
 
     signal chosen(string kind, string type, string id)
-    signal moreRequested()                   // "Show all" at the end of the two rows
     signal exitUp()
     signal exitLeft()                        // Left on the first card of a row
 
@@ -27,9 +26,8 @@ FocusScope {
     readonly property int columns: Math.max(2, Math.floor((width - leftMargin - rightMargin + gap) / (Math.max(112, 186 * u) + gap)))
     readonly property int cardWidth: Math.floor((width - leftMargin - rightMargin - (columns - 1) * gap) / columns)
     readonly property real textPx: Math.max(14, 23 * u)
-    readonly property real titlePx: Math.max(17, 30 * u)
 
-    property var rows: []                    // [{ title, items }]
+    property var rows: []                    // [{ items }]
     readonly property int count: results.length
 
     property string shownJson: "[]"
@@ -48,26 +46,12 @@ FocusScope {
         NumberAnimation { target: list; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
         NumberAnimation { target: rise; property: "y"; from: Math.round(24 * root.u); to: 0; duration: 260; easing.type: Easing.OutCubic }
     }
-    onGroupedChanged: rebuild(true)
     onColumnsChanged: rebuild(true)
 
     function rowsFor(list) {
-        if (grouped) {
-            let media = list.filter(r => r.kind === "media")
-            const people = list.filter(r => r.kind === "person")
-            const room = 2 * columns
-            if (media.length > room)
-                media = media.slice(0, room - 1).concat([{ key: "more", kind: "more", type: "", id: "" }])
-            const out = gridRows("Movies & TV", media)
-            if (people.length > 0) out.push({ title: "People", items: people })
-            return out
-        }
-        return gridRows("", list)
-    }
-    function gridRows(title, list) {
         const out = []
         for (let i = 0; i < list.length; i += columns)
-            out.push({ title: i === 0 ? title : "", items: list.slice(i, i + columns) })
+            out.push({ items: list.slice(i, i + columns) })
         return out
     }
 
@@ -165,7 +149,7 @@ FocusScope {
             property alias currentIndex: cards.currentIndex
 
             width: ListView.view.width
-            height: heading.height + cards.pad + cards.height
+            height: cards.pad + cards.height
 
             function select(i) {
                 cards.currentIndex = i
@@ -178,29 +162,13 @@ FocusScope {
                 cards.currentIndex = Math.max(0, Math.min(items.length - 1, i))
             }
 
-            Text {
-                id: heading
-                visible: text !== ""
-                height: visible ? Math.round(root.titlePx * 1.4) : 0
-                x: root.leftMargin
-                verticalAlignment: Text.AlignVCenter
-                text: row.modelData.title
-                color: row.activeFocus ? Theme.textStrong : Theme.textDim
-                font.pixelSize: Math.round(root.titlePx)
-                font.weight: Font.DemiBold
-                Accessible.role: Accessible.Heading
-                Accessible.name: text
-            }
-
             ListView {
                 id: cards
                 readonly property int pad: Theme.focusRing + 2      // room above for the focus ring
                 focus: true
-                anchors.top: heading.bottom
-                anchors.topMargin: pad
+                y: pad
                 width: parent.width
-                // from the first card: "Show all" has no text under it
-                height: root.cardWidth && count > 0 && itemAtIndex(0) ? itemAtIndex(0).implicitHeight : currentItem ? currentItem.implicitHeight : 0
+                height: contentItem.childrenRect.height        // the tallest card: posters grow, people don't
                 orientation: ListView.Horizontal
                 spacing: root.gap
                 leftMargin: root.leftMargin
@@ -222,26 +190,21 @@ FocusScope {
                     required property int index
                     width: root.cardWidth
                     z: activeFocus ? 1 : 0
-                    sourceComponent: ({ person: personCard, more: moreCard })[modelData.kind] || posterCard
+                    sourceComponent: modelData.kind === "person" ? personCard : posterCard
                     onLoaded: item.focus = true
 
                     function choose() {
                         list.currentIndex = row.index
                         cards.currentIndex = index
-                        if (modelData.kind === "more") root.moreRequested()
-                        else root.chosen(modelData.kind, modelData.type, modelData.id)
+                        root.chosen(modelData.kind, modelData.type, modelData.id)
                     }
                     Component {
                         id: posterCard
                         PosterCard { width: root.cardWidth; media: slot.modelData; textPx: root.textPx; onChosen: slot.choose() }
                     }
                     Component {
-                        id: moreCard
-                        MoreCard { width: root.cardWidth; text: "Show all"; textPx: root.textPx; onChosen: slot.choose() }
-                    }
-                    Component {
                         id: personCard
-                        PersonCard { width: root.cardWidth; person: slot.modelData; textPx: root.textPx; onChosen: slot.choose() }
+                        PersonCard { width: root.cardWidth; besidePosters: root.mixed; person: slot.modelData; textPx: root.textPx; onChosen: slot.choose() }
                     }
                 }
             }
