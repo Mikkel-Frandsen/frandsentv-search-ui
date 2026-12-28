@@ -2,9 +2,11 @@
 
 Runs `pages/SearchPage.qml` on its own, with a mock backend instead of the core.
 
-On Arch Linux, from the root of the repository:
+On Arch Linux:
 
 ```sh
+git clone https://github.com/Mikkel-Frandsen/frandsentv-search-ui.git   # skip if you have it
+cd frandsentv-search-ui
 sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative
 cmake -S mock -B build -G Ninja
 cmake --build build
