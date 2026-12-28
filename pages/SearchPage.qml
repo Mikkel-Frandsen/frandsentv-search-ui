@@ -28,6 +28,15 @@ FocusScope {
     readonly property real u: Math.max(0.6, Math.min(2, width / 1920, height / 1080))
     readonly property int margin: Math.max(16, Math.round(Math.min(width * 0.05, 96 * u)))
 
+    // key: what the backend's search() takes as type
+    readonly property var filters: [
+        { key: "multi",  label: "All",         hint: "Movies, TV shows and people" },
+        { key: "media",  label: "Movies & TV", hint: "Movies and TV shows" },
+        { key: "movie",  label: "Movies",      hint: "Movies" },
+        { key: "tv",     label: "TV shows",    hint: "TV shows" },
+        { key: "person", label: "People",      hint: "People" }
+    ]
+
     visible: false
     enabled: visible
 
@@ -64,26 +73,41 @@ FocusScope {
         x: root.margin
         width: parent.width - 2 * root.margin
         text: controller.text
-        placeholder: "Movies, TV shows and people"
+        placeholder: root.filters.find(f => f.key === controller.filter).hint
         editing: keyboard.opened
         onEdited: text => controller.text = text
         onCleared: controller.text = ""
         onSubmitted: controller.searchNow()
         onKeyboardRequested: keyboard.openWith(controller.text, "Search")
+        Keys.onDownPressed: filterBar.forceActiveFocus()
+    }
+
+    Search.FilterBar {
+        id: filterBar
+        anchors.top: field.bottom
+        anchors.topMargin: Math.round(18 * root.u)
+        width: parent.width
+        u: root.u
+        margin: root.margin
+        filters: root.filters
+        current: controller.filter
+        onPicked: key => controller.setFilter(key)
+        Keys.onUpPressed: field.focusInput()
         Keys.onDownPressed: if (controller.results.length > 0) results.forceActiveFocus()
     }
 
     Search.SearchResults {
         id: results
-        anchors.top: field.bottom
-        anchors.topMargin: Math.round(28 * root.u)
+        anchors.top: filterBar.bottom
+        anchors.topMargin: Math.round(20 * root.u)
         anchors.bottom: parent.bottom
         width: parent.width
         u: root.u
         margin: root.margin
         results: controller.results
+        grouped: controller.filter === "multi"
         onChosen: (kind, type, id) => root.resultSelected(kind, type, id)
-        onExitUp: field.focusInput()
+        onExitUp: filterBar.forceActiveFocus()
     }
 
     Text {

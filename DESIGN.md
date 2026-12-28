@@ -24,7 +24,25 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Why here:** it is the only thing on the page before you type.
 - **Not done:** recent searches and suggestions, which the HIG recommends. The backend has no call for them, and the TV is shared: the HIG itself warns that people may not want their history shown to others.
 
+### Filters are a visible row, starting at All
+- **Decision:** All, Movies & TV, Movies, TV shows and People stand under the field. OK picks one and searches again at once. The placeholder text follows the filter.
+- **Source:** HIG, Search fields: "Use a scope bar to filter among clearly defined search categories" and "Default to a broader scope and let people refine it as they need."
+- **Why here:** five choices fit in one row, and the chips look like those on `PersonPage`: white pill for focus, white text with an amber underline for the one in use.
+- **Not done:** switching as soon as a chip gets focus, like the tabs in the top bar. Walking from All to People would send three searches nobody asked for.
+
 ## Results
+
+### All shows one sideways row per group, the other filters a grid
+- **Decision:** under All, Movies & TV and People each get a titled row. A single filter fills the page with a grid.
+- **Source:** HIG, Search fields: "consider categorizing them to help people find what they want". HIG, Layout: "use scrollable sections to showcase additional content, which is particularly useful for media-focused apps".
+- **Why here:** both groups are on screen at once, and People is one press down however many movies match. It also reads like the rows on the home page.
+- **Not done:** two grids under each other. With 30 movies, People would be five rows down.
+
+### People are round, titles are posters
+- **Decision:** people get a round photo with a ring for focus, as in `CastRow`, and initials when there is no photo.
+- **Source:** existing FrandsenTV components. HIG, [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility): "Convey information with more than color alone."
+- **Why here:** the shape alone tells the two kinds apart.
+- **Not done:** reusing `CastRow` itself. It has a fixed "Cast & crew" heading and always fills its own row, so it can't be a grid.
 
 ### Posters with the title under them
 - **Decision:** `MediaCard` as on the home page, plus title and year below. The text moves down when the focused poster grows.
