@@ -28,7 +28,8 @@ On Debian, the demo also needs:
 ```sh
 sudo apt install build-essential cmake ninja-build qt6-declarative-dev qml6-module-qtquick \
     qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-templates \
-    qml6-module-qtquick-window qml6-module-qtqml-workerscript
+    qml6-module-qtquick-window qml6-module-qtquick-effects qml6-module-qtcore \
+    qml6-module-qtqml-workerscript
 ```
 
 From the repository's folder, with the demo from [mock/README.md](../mock/README.md):
