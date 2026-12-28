@@ -1,6 +1,7 @@
 import QtQuick
 import ".." as Components
 import "../Theme.js" as Theme
+import "../../icons"
 
 // A movie or show in the results: the home page's MediaCard with title and
 // year under it (there is no hero here to show them).
@@ -22,12 +23,19 @@ FocusScope {
         focus: true
         width: root.width
         height: root.artHeight
-        title: root.media.title
+        // no title: it is already under the card, so a missing poster gets an icon
         posterPath: root.media.image
         content_id: root.media.id
         onClicked: root.chosen()
         // No quick menu here: a slow press on OK chooses too, instead of doing nothing
         onMenuRequested: root.chosen()
+
+        FilmIcon {
+            visible: !card.artReady
+            anchors.centerIn: parent
+            width: Math.round(root.width * 0.28); height: width
+            color: Theme.textFaint
+        }
     }
 
     Column {

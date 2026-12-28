@@ -40,7 +40,11 @@ FocusScope {
     visible: false
     enabled: visible
 
+    opacity: 0
+    NumberAnimation on opacity { id: fadeIn; running: false; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
+
     function open() {
+        if (!visible) fadeIn.restart()
         visible = true
         field.focusInput()
     }
