@@ -1,0 +1,3 @@
+module FrandsenTV.Games
+GameLauncher 1.0 GameLauncher.qml
+GamepadNav 1.0 GamepadNav.qml

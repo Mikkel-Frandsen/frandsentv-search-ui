@@ -105,12 +105,14 @@ Popup {
     // OK on a title in the person page: like openSimilar, but Back reopens the person
     function openFromPerson(data, personState) {
         if (!data || !data.content_id) return
-        const h = history.slice(-19)
-        const snap = snapshot()
+        // From search the person page has no details page under it: Back then closes this one
+        const h = visible ? history.slice(-19) : []
+        const snap = visible ? snapshot() : { onlyPerson: true }
         snap.personState = personState
         h.push(snap)
         history = h
         load(data, null)
+        open()
         playButton.forceActiveFocus(Qt.TabFocusReason)
     }
 
@@ -120,6 +122,7 @@ Popup {
         const h = history.slice()
         const snap = h.pop()
         history = h
+        if (snap.onlyPerson) { close(); personReturnRequested(snap.personState); return }
         load(null, snap)
         if (snap.personState) { personReturnRequested(snap.personState); return }
         // Land on the card that was opened, so Back + Right walks the row

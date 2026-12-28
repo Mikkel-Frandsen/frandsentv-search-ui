@@ -220,7 +220,8 @@ TestCase {
         ])
         compare(c.results.length, 4)
         compare(c.results[0].id, "1396")
-        compare(c.results[1], { key: "media::0042", kind: "media", type: "", id: "0042", title: "Untitled", year: "", image: "" })
+        compare(c.results[0].raw.poster, "/a.jpg")
+        compare(Object.assign({}, c.results[1], { raw: null }), { key: "media::0042", kind: "media", type: "", id: "0042", title: "Untitled", year: "", image: "", raw: null })
         compare(c.results[2].title, "Unknown name")
         compare(c.results[3].type, "")
     }

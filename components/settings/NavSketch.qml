@@ -1,5 +1,6 @@
 import QtQuick
 import "../Theme.js" as Theme
+import "../../icons"
 import FrandsenTV.Ui 1.0
 
 // The top bar as the sketches draw it: same height, pills, text size and tab position as NavigationBar.
@@ -16,9 +17,14 @@ Item {
 
     Row {
         id: tabs
-        x: 64 - Math.round(18 * nav.k) + Math.max(0, Math.round(Ui.navTabsPos / 100 * nav.free))
+        x: 64 - (searchMark.width - glass.width) / 2 + Math.max(0, Math.round(Ui.navTabsPos / 100 * nav.free))
         anchors.verticalCenter: parent.verticalCenter
         spacing: Math.round(8 * nav.k)
+        Item {
+            id: searchMark
+            width: Math.round(40 * nav.k); height: width
+            SearchIcon { id: glass; anchors.centerIn: parent; width: Math.round(Ui.navTextSize * 24 / 18); height: width; color: Theme.textDim }
+        }
         Repeater {
             model: nav.names
             Rectangle {

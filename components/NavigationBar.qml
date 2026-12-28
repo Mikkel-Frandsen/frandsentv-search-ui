@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
+import "../icons"
 import FrandsenTV.Ui 1.0
 
 // Quiet top bar that floats over the page's backdrop (sketch A).
@@ -21,7 +22,10 @@ FocusScope {
     // OK on a tab switches at once; OK on "Edit rows" opens Manage rows for
     // the page you're on (it also has "New row").
     property bool showEditRows: true
-    property int cursor: 0                        // 0..pageCount-1 = tabs, pageCount = Edit rows, pageCount+1 = "+", pageCount+2 = Settings
+    // Search is left of the tabs, at -1: it opens over the page with OK, and resting
+    // on it does nothing.
+    property int cursor: 0                        // -1 = Search, 0..pageCount-1 = tabs, pageCount = Edit rows, pageCount+1 = "+", pageCount+2 = Settings
+    readonly property bool onSearch: cursor === -1
     readonly property bool onEditRows: cursor === pageCount
     readonly property bool onManualAdd: cursor === pageCount + 1
     readonly property bool onSettings: cursor === pageCount + 2
@@ -32,6 +36,7 @@ FocusScope {
     readonly property int pillH: Math.round(40 * k)
 
     signal pageSelected(int page)
+    signal searchRequested()             // magnifying glass
     signal exitDown()
     signal editRowsRequested()
     signal manualAddRequested()          // "+": add a title to a manual row by id
@@ -44,12 +49,12 @@ FocusScope {
 
     function moveTo(c) {
         const last = showEditRows ? pageCount + 2 : pageCount - 1
-        cursor = Math.max(0, Math.min(c, last))
-        if (cursor < pageCount) dwell.restart(); else dwell.stop()
+        cursor = Math.max(-1, Math.min(c, last))
+        if (cursor >= 0 && cursor < pageCount) dwell.restart(); else dwell.stop()
     }
     function commit() {
         dwell.stop()
-        if (cursor < pageCount && cursor !== currentPage) pageSelected(cursor)
+        if (cursor >= 0 && cursor < pageCount && cursor !== currentPage) pageSelected(cursor)
     }
     Timer { id: dwell; interval: 400; onTriggered: root.commit() }
 
@@ -59,8 +64,14 @@ FocusScope {
     function goHome() { cursor = 0; commit() }
     Keys.onBackPressed: goHome()
     Keys.onEscapePressed: goHome()
+    // Back from the search page: on the button that opened it
+    function focusSearch() {
+        forceActiveFocus()
+        cursor = -1
+    }
     function activate() {
-        if (onEditRows) editRowsRequested()
+        if (onSearch) searchRequested()
+        else if (onEditRows) editRowsRequested()
         else if (onManualAdd) manualAddRequested()
         else if (onSettings) settingsRequested()
         else commit()
@@ -81,8 +92,8 @@ FocusScope {
     RowLayout {
         id: bar
         anchors.fill: parent
-        // The first tab's text lines up with the page text at 64 px (its pill sticks out to the left)
-        anchors.leftMargin: 64 - Math.round(18 * root.k)
+        // The magnifying glass lines up with the page text at 64 px (its pill sticks out to the left)
+        anchors.leftMargin: 64 - Math.round((root.pillH - searchButton.iconSize) / 2)
         anchors.rightMargin: 64
         spacing: Math.round(8 * root.k)
 
@@ -98,6 +109,32 @@ FocusScope {
         RowLayout {
             id: tabsRow
             spacing: bar.spacing
+
+            Button {
+                id: searchButton
+                readonly property int iconSize: Math.round(root.textPx * 24 / 18)
+                readonly property bool isFocused: root.onSearch && root.activeFocus
+                flat: true
+                focusPolicy: Qt.NoFocus
+                padding: 0
+                contentItem: Item {
+                    SearchIcon {
+                        anchors.centerIn: parent
+                        width: searchButton.iconSize; height: width
+                        color: searchButton.isFocused ? Theme.bg : Theme.textDim
+                    }
+                }
+                background: Rectangle {
+                    implicitWidth: root.pillH
+                    implicitHeight: root.pillH
+                    radius: height / 2
+                    color: searchButton.isFocused ? Theme.textStrong : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                onClicked: root.searchRequested()
+                Accessible.name: "Search"
+            }
+
             Repeater {
                 model: root.pages
 

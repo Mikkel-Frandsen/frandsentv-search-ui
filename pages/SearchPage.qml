@@ -1,6 +1,7 @@
 import QtQuick
 import "../components/search" as Search
 import "../components/Theme.js" as Theme
+import FrandsenTV.Ui 1.0
 
 // Search for movies, TV shows and people.
 //
@@ -24,6 +25,14 @@ FocusScope {
     // kind "media": type "movie" | "tv", id = TMDB id. kind "person": type "".
     signal resultSelected(string kind, string type, string id)
     signal closed()
+    // The chosen result as the backend sent it, for whoever opens it
+    property var chosen: ({})
+
+    // Settings > Search
+    readonly property real barScale: Number(Ui.searchBarScale) || 1
+    readonly property real keyScale: Number(Ui.searchKeyScale) || 1
+    readonly property int columns: Math.round(Ui.searchColumns) || 6
+    readonly property real titleSize: Number(Ui.searchTitleSize) || 23
 
     // Everything scales with the window: 1 = a 1080p TV
     readonly property real u: Math.max(0.6, Math.min(2, width / 1920, height / 1080))
@@ -185,7 +194,7 @@ FocusScope {
     Search.SearchField {
         id: field
         focus: true
-        u: root.u
+        u: root.u * root.barScale
         anchors.top: parent.top
         anchors.topMargin: Math.round(60 * root.u)
         x: root.margin
@@ -207,7 +216,7 @@ FocusScope {
         anchors.top: field.bottom
         anchors.topMargin: Math.round(18 * root.u)
         width: parent.width
-        u: root.u
+        u: root.u * root.barScale
         margin: root.margin
         filters: root.filters
         current: controller.filter
@@ -220,7 +229,7 @@ FocusScope {
         x: root.narrow ? Math.round((parent.width - width) / 2) : root.margin
         anchors.top: filterBar.bottom
         anchors.topMargin: Math.round(20 * root.u)
-        u: root.u
+        u: root.u * root.keyScale
         maxHeight: root.height - y - Math.round(32 * root.u)
         onActiveFocusChanged: if (!activeFocus) root.keyboardWanted = false
         onTyped: text => {
@@ -305,11 +314,16 @@ FocusScope {
                 id: results
                 anchors.fill: parent
                 u: root.u
+                maxColumns: root.columns
+                titleSize: root.titleSize
                 leftMargin: content.pad
                 rightMargin: root.margin
                 results: controller.results
                 mixed: controller.filter === "multi"
-                onChosen: (kind, type, id) => root.resultSelected(kind, type, id)
+                onChosen: (kind, type, id) => {
+                    root.chosen = controller.results.find(r => r.kind === kind && r.type === type && r.id === id).raw
+                    root.resultSelected(kind, type, id)
+                }
                 onExitUp: root.go(-1)
                 onExitLeft: if (!root.narrow) root.focusKeyboard()
             }

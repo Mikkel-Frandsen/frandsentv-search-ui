@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import FrandsenTV.Ui 1.0
 import "../pages" as Pages
 
 // The page driven by keys only, as with the remote.
@@ -208,6 +209,21 @@ Item {
             for (let i = 0; i < 8; ++i) press(Qt.Key_Down)
             compare(chosen(), "media|movie|100")
             window.width = 1280
+        }
+        function test_settings() {
+            type("m")
+            answer(movies(20))
+            press(Qt.Key_Down, Qt.Key_Down)
+            const title = find("Movie 0"), size = title.font.pixelSize
+            for (const columns of [4, 6, 9]) {
+                Ui.searchColumns = columns
+                press(Qt.Key_Down)
+                compare(chosen(), "media|movie|" + (100 + columns))       // one row down
+                press(Qt.Key_Up)
+            }
+            Ui.searchTitleSize = 36
+            verify(find("Movie 0").font.pixelSize > size)
+            for (const key of ["searchColumns", "searchTitleSize"]) Ui[key] = Ui.defaults[key]
         }
         function test_windowSizes_data() {
             return [{ tag: "phone", w: 360, h: 640 }, { tag: "small", w: 800, h: 480 }, { tag: "720p", w: 1280, h: 720 },
