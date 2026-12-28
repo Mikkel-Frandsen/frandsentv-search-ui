@@ -104,6 +104,19 @@ var pages = [
             { key: "appsNameSize",  label: "App name size",  kind: "px",    step: 1, min: 16, max: 56,  why: "The app name under the tiles. The one-liner follows it." }
         ]}
     ]},
+    { id: "search", name: "Search", sub: "Search page", preview: "PreviewSearch.qml", sections: [
+        { title: "Preview only", items: [ longTitleOption ] },
+        { title: "Top", items: [
+            { key: "searchBarScale", label: "Search field size", kind: "scale", step: 5, min: 70, max: 130, why: "The search field and the filters under it." }
+        ]},
+        { title: "Keyboard", items: [
+            { key: "searchKeyScale", label: "Keyboard size", kind: "scale", step: 5, min: 70, max: 130, why: "The keys on the left. A smaller keyboard leaves more room for the results." }
+        ]},
+        { title: "Results", items: [
+            { key: "searchColumns",   label: "Results per row", kind: "num", step: 1, min: 4,  max: 9,  why: "Fewer results per row means bigger posters. Small windows may fit fewer." },
+            { key: "searchTitleSize", label: "Title size",      kind: "px",  step: 1, min: 14, max: 36, why: "The title or name under each result. The year follows it." }
+        ]}
+    ]},
     { id: "topbar", name: "Top bar", sub: "Shared by every page", preview: "PreviewHome.qml", sections: [
         { title: "Top bar", items: [
             { key: "navScale",    label: "Bar size",     kind: "scale",  step: 5, min: 70, max: 200, why: "Height of the top bar and its pills." },

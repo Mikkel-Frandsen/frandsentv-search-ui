@@ -28,7 +28,7 @@ Item {
     property int debounceMs: 300
     property int timeoutMs: 10000
 
-    property var results: []                 // [{ key, kind, type, id, title, year, image }]
+    property var results: []                 // [{ key, kind, type, id, title, year, image, raw }]
     property bool waiting: false             // the latest request has no answer yet
     property bool failed: false              // ...and it has had timeoutMs to give one
 
@@ -166,7 +166,8 @@ Item {
             id: id,
             title: str(person ? r.name : r.title) || (person ? "Unknown name" : "Untitled"),
             year: person || !Number(r.year) ? "" : str(r.year),
-            image: str(person ? r.imgPath : r.poster)
+            image: str(person ? r.imgPath : r.poster),
+            raw: r                           // as the backend sent it
         }
     }
 

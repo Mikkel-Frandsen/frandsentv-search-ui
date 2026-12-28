@@ -62,6 +62,12 @@ ApplicationWindow {
         running: true
         onTriggered: root.flushEvents()
     }
+    // Focus back to what is showing under a popup, the player or the loading screen
+    function focusPage() {
+        if (searchPage.visible) searchPage.forceActiveFocus()
+        else if (pageLoader.item) pageLoader.item.forceActiveFocus()
+        else navBar.forceActiveFocus()
+    }
     function pageItem(i) { return [homePage, tvPage, moviesPage][i] || null }
 
     function requestPage(page, force) {
@@ -298,8 +304,7 @@ ApplicationWindow {
             root.pageFetchedAt = ({})
             if (root.currentPage <= 2) root.requestPage(root.currentPage, true)
             if (youtubeView.visible) youtubeView.resume()
-            else if (pageLoader.item) pageLoader.item.forceActiveFocus()
-            else navBar.forceActiveFocus()
+            else root.focusPage()
         }
     }
 
@@ -334,6 +339,23 @@ ApplicationWindow {
 
     }
 
+    // Search: opened from the top bar, over the page. Details, the person page, the loading
+    // screen and the player open on top of it, and Back from them lands on the same result.
+    Pages.SearchPage {
+        id: searchPage
+        anchors.fill: parent
+        z: 50
+        enabled: visible && !root.isPlayingVideo && !loadingOverlay.visible
+        backend: coreClient
+        onClosed: navBar.focusSearch()
+        onResultSelected: (kind, type, id) => {
+            if (kind === "person")
+                personPage.show(Object.assign({}, chosen, { id: id }))
+            else
+                details.show(Object.assign({}, chosen, { content_id: (type || "movie") + ":" + id }))
+        }
+    }
+
     Components.MovieDetails {
         id: details
         onPlayClicked: id => root.requestPlay(id, details.item.title, details.item)
@@ -343,7 +365,11 @@ ApplicationWindow {
             if (wantSimilar) coreClient.getSimilarRecommendation(id)
             if (wantPeople) coreClient.getPeople(id)
         }
-        onClosed: if (root.isPlayingVideo) playerView.takeFocus()
+        onClosed: {
+            if (root.isPlayingVideo) playerView.takeFocus()
+            // Back to a person opened from search: closing hands the focus to the results below it
+            else if (personPage.visible) personPage.contentItem.forceActiveFocus()
+        }
         userState: root.userState
         onFavoriteToggled: (id, on) => root.setFavorite(details.item, on)
         onWatchlistToggled: (id, on) => root.setWatchlist(details.item, on)
@@ -366,7 +392,8 @@ ApplicationWindow {
                     const d = pendingTitle, st = pendingState
                     pendingTitle = null; pendingState = null
                     details.openFromPerson(d, st)
-                } else details.focusCast()
+                } else if (details.visible) details.focusCast()
+                else root.focusPage()
             }
         }
     Components.QuickMenu {
@@ -402,11 +429,7 @@ ApplicationWindow {
         onCancelled: {
             root.pendingStreamId = ""          // whatever arrives now gets discarded
             root.retryPosition = -1
-            if (pageLoader.item) {
-                pageLoader.item.forceActiveFocus()}
-            else {
-                navBar.forceActiveFocus()
-            }
+            root.focusPage()
         }
     }
 
@@ -541,6 +564,7 @@ ApplicationWindow {
             }
             onManualAddRequested: manualAddButton.openPopup()
             onSettingsRequested: settingsPanel.openPanel()
+            onSearchRequested: searchPage.open()
 
 
         }

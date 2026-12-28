@@ -15,6 +15,8 @@ FocusScope {
     property var results: []
     property bool mixed: false
     property real u: 1                       // page scale, see SearchPage
+    property int maxColumns: 6               // fewer in a window too small for them
+    property real titleSize: 23              // px at u = 1
     property int leftMargin: 64              // room beside the cards, also for the focused card's growth
     property int rightMargin: 64
 
@@ -23,9 +25,10 @@ FocusScope {
     signal exitLeft()                        // Left on the first card of a row
 
     readonly property int gap: Math.max(14, Math.round(28 * u))
-    readonly property int columns: Math.max(2, Math.floor((width - leftMargin - rightMargin + gap) / (Math.max(112, 186 * u) + gap)))
+    readonly property int minCard: Math.round(112 * Math.min(1, 6 / maxColumns))      // asking for more per row accepts smaller cards
+    readonly property int columns: Math.max(2, Math.min(maxColumns, Math.floor((width - leftMargin - rightMargin + gap) / (minCard + gap))))
     readonly property int cardWidth: Math.floor((width - leftMargin - rightMargin - (columns - 1) * gap) / columns)
-    readonly property real textPx: Math.max(14, 23 * u)
+    readonly property real textPx: Math.max(14, titleSize * u)
 
     property var rows: []                    // [{ items }]
     readonly property int count: results.length

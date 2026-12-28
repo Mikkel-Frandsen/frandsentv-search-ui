@@ -4,6 +4,20 @@ What was decided, where it comes from, why it fits FrandsenTV and what was left 
 "HIG" is Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines),
 read in December 2026. Only the ideas are used: icons, fonts and artwork are FrandsenTV's own.
 
+## Place in the app
+
+### Search is a button left of Home
+- **Decision:** a magnifying glass at the start of the top bar. OK opens the search page over the page you are on. Resting on the button does nothing.
+- **Source:** HIG, [Searching](https://developer.apple.com/design/human-interface-guidelines/searching): "give it a primary position". The exact spot is my own judgement.
+- **Why here:** from the first tab it is one press away, and it is reachable from every page. The tabs keep their order.
+- **Not done:** a sixth tab. Tabs open after resting on them for 0.4 seconds, and passing Search on the way to Games would then open it.
+
+### Search has its own page in Settings
+- **Decision:** Settings > Visual > Search: size of the search field, size of the keyboard, results per row and title size, with the same live sketch as the other pages.
+- **Source:** the existing Settings screen, where every page has its own tile.
+- **Why here:** how much you want to see at once depends on the TV and how far away you sit.
+- **Not done:** the 0.3 and 10 second limits as settings. Nobody should need to think about them.
+
 ## Searching
 
 ### Search starts while you type
@@ -60,7 +74,7 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Decision:** everything scales from a 1080p TV. The number of columns follows from the width, with at least two. The page keeps 96 × 60 px free at the edges at 1080p, less in small windows.
 - **Source:** HIG, Layout: "Design a layout that adapts gracefully and consistently", and for tvOS 60 pt at the top and bottom and 80 pt at the sides.
 - **Why here:** the same page runs full screen on the TV and in a small window while developing. 96 px is the margin `PersonPage` already uses.
-- **Not done:** the card size from Settings (`Ui.cardScale`) is not used yet, because that module isn't in this repository.
+- **Not done:** using the card size of the home page (`Ui.cardScale`). Search has its own settings, because it shares the screen with a keyboard.
 
 ### A missing poster gets an icon
 - **Decision:** a small strip of film on a grey card, also while a poster loads.
@@ -91,6 +105,12 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 | Letters | continue the search text from anywhere on the page |
 
 Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards) ("Cancel the current action or process", find). Back deleting letters was liked in testing. Typing from anywhere is my own judgement.
+
+### Back undoes one step at a time
+- **Decision:** Back from a details page, a person, the loading screen or the player lands on the result you chose, with the search as you left it. From a title you opened on a person's page, it goes to that person first. Closing the search puts you on its button in the top bar, and Back from there goes to Home, as before.
+- **Source:** how Back already works in FrandsenTV between a person and a details page.
+- **Why here:** you often look at several results before you pick one.
+- **Not done:** closing the search with one press from anywhere. Back deletes letters on the keyboard, so leaving takes a press per letter; holding Back is quicker, and stops when the field is empty.
 
 ### Focus looks like it does in the rest of FrandsenTV
 - **Decision:** white ring on cards and the field, white pill on chips and buttons.

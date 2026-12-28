@@ -18,6 +18,7 @@ folder: after a QML change, just start it again.
 
 | Option | |
 |---|---|
+| `--app` | the whole app (`Main.qml`) with stand-ins for its C++ parts, to try the top bar, Settings and Back |
 | `--fullscreen` | like on the TV; F11 toggles it |
 | `--delay 300` | answer every request after 300 ms, in order |
 | `--generated-art` | draw all images locally, without TMDB |
@@ -39,6 +40,12 @@ Words that make the backend misbehave:
 Titles, years and ids are mock data typed in by hand. Some posters come from TMDB,
 the others are drawn. Three titles (Batman Forever, The Matrix Revolutions, The Wire)
 and every fourth person have no picture on purpose, to show the placeholders.
+
+## Stand-ins
+
+`stubs/` and `CoreStub.qml` replace the app's C++ types with just enough QML to run
+`Main.qml` here: made-up rows, an empty web view, a black player. The real app doesn't
+use them. Setting values are made up too, and nothing is saved.
 
 ## Tests
 

@@ -8,7 +8,7 @@ import FrandsenTV.Ui 1.0
 // Settings (replaces SettingsPanel.qml). Three tabs at the top: Visual, .env and Rows.
 //
 // Visual
-// 1. Opens on a grid of pages (Home & rows, Details, People, Player, Games, Apps, Top bar).
+// 1. Opens on a grid of pages (Home & rows, Details, People, Player, Games, Apps, Search, Top bar).
 //    Each tile is a live sketch of that page and says how many of its options you changed.
 // 2. OK opens one page: its sketch large on the left, only its options on the right.
 //    The option you're on is outlined in orange on the sketch.
