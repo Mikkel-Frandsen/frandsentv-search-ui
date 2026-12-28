@@ -56,6 +56,12 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Why here:** the same page runs full screen on the TV and in a small window while developing. 96 px is the margin `PersonPage` already uses.
 - **Not done:** the card size from Settings (`Ui.cardScale`) is not used yet, because that module isn't in this repository.
 
+### A missing poster gets an icon
+- **Decision:** a small strip of film on a grey card, also while a poster loads.
+- **Source:** my own judgement. The brief asks for a placeholder.
+- **Why here:** `MediaCard` shows the title in place of the poster, and here the title is already underneath.
+- **Not done:** a "no image" text. It would be the most eye-catching thing in the row.
+
 ## Keys and focus
 
 ### Everything is reachable with arrows, OK and Back
