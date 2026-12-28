@@ -204,6 +204,7 @@ ApplicationWindow {
         details.close()
         personPage.close()                 // NEW
         quickMenu.close()
+        roomPanel.close()
         categoryEditor.close()
         categoryManager.close()
         playerView.takeFocus()
@@ -424,6 +425,12 @@ ApplicationWindow {
             Qt.callLater(() => categoryManager.openManager(page))
         }
     }
+    // Bulb in the top bar: lights and air purifier. "roomControl" is C++, see room/README.md.
+    Components.RoomPanel {
+        id: roomPanel
+        control: typeof roomControl !== "undefined" ? roomControl : null
+        onClosed: root.isPlayingVideo ? playerView.takeFocus() : navBar.focusRoom()
+    }
     Components.LoadingOverlay {
         id: loadingOverlay
         onCancelled: {
@@ -565,6 +572,8 @@ ApplicationWindow {
             onManualAddRequested: manualAddButton.openPopup()
             onSettingsRequested: settingsPanel.openPanel()
             onSearchRequested: searchPage.open()
+            showRoom: roomPanel.control !== null
+            onRoomRequested: roomPanel.open()
 
 
         }

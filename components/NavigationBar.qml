@@ -24,11 +24,13 @@ FocusScope {
     property bool showEditRows: true
     // Search is left of the tabs, at -1: it opens over the page with OK, and resting
     // on it does nothing.
-    property int cursor: 0                        // -1 = Search, 0..pageCount-1 = tabs, pageCount = Edit rows, pageCount+1 = "+", pageCount+2 = Settings
+    property int cursor: 0                        // -1 = Search, 0..pageCount-1 = tabs, pageCount = Edit rows, pageCount+1 = "+", pageCount+2 = Settings, pageCount+3 = Room
     readonly property bool onSearch: cursor === -1
     readonly property bool onEditRows: cursor === pageCount
     readonly property bool onManualAdd: cursor === pageCount + 1
     readonly property bool onSettings: cursor === pageCount + 2
+    readonly property bool onRoom: cursor === pageCount + 3
+    property bool showRoom: false                 // only when the app has a roomControl
 
     // Settings > Nav bar size / Nav bar text size
     readonly property real k: Ui.navScale
@@ -41,6 +43,7 @@ FocusScope {
     signal editRowsRequested()
     signal manualAddRequested()          // "+": add a title to a manual row by id
     signal settingsRequested()           // gear: sizes of text, rows and this bar
+    signal roomRequested()               // bulb: lights and air purifier
 
     height: Math.round(84 * k)
 
@@ -48,7 +51,7 @@ FocusScope {
     onCurrentPageChanged: if (!activeFocus) cursor = currentPage
 
     function moveTo(c) {
-        const last = showEditRows ? pageCount + 2 : pageCount - 1
+        const last = !showEditRows ? pageCount - 1 : showRoom ? pageCount + 3 : pageCount + 2
         cursor = Math.max(-1, Math.min(c, last))
         if (cursor >= 0 && cursor < pageCount) dwell.restart(); else dwell.stop()
     }
@@ -69,11 +72,17 @@ FocusScope {
         forceActiveFocus()
         cursor = -1
     }
+    // Back from the room panel: on the button that opened it
+    function focusRoom() {
+        forceActiveFocus()
+        cursor = pageCount + 3
+    }
     function activate() {
         if (onSearch) searchRequested()
         else if (onEditRows) editRowsRequested()
         else if (onManualAdd) manualAddRequested()
         else if (onSettings) settingsRequested()
+        else if (onRoom) roomRequested()
         else commit()
     }
     Keys.onReturnPressed: activate()
@@ -259,6 +268,33 @@ FocusScope {
                     border.width: 1
                 }
                 onClicked: root.settingsRequested()
+            }
+
+            Button {
+                id: roomButton
+                visible: root.showEditRows && root.showRoom
+                readonly property bool isFocused: root.onRoom && root.activeFocus
+                flat: true
+                focusPolicy: Qt.NoFocus
+                padding: 0
+                Layout.rightMargin: Math.round(16 * root.k)
+                contentItem: Item {
+                    BulbIcon {
+                        anchors.centerIn: parent
+                        width: Math.round(root.textPx * 24 / 18); height: width
+                        color: roomButton.isFocused ? Theme.bg : Theme.textDim
+                    }
+                }
+                background: Rectangle {
+                    implicitWidth: root.pillH
+                    implicitHeight: root.pillH
+                    radius: height / 2
+                    color: roomButton.isFocused ? Theme.textStrong : "transparent"
+                    border.color: roomButton.isFocused ? "transparent" : "#33FFFFFF"
+                    border.width: 1
+                }
+                onClicked: root.roomRequested()
+                Accessible.name: "Lights and air purifier"
             }
 
             // Core status: a small dot instead of the old "CORE: ONLINE" text

@@ -159,3 +159,37 @@ Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://develope
 - **Size:** titles, filters and letters on the keys are 23 px or larger on a 1080p TV, the tvOS minimum in HIG, Accessibility. The filters and the keys are 56 px high, its minimum for controls. Years are smaller (21 px).
 - **Screen readers:** the field, filters, buttons and cards have names and roles, and the number of results is announced (Qt 6.8 or newer). I have not tested this with a screen reader.
 - **Not done:** a setting for less motion. FrandsenTV has none today, and it should cover the whole app.
+
+# Lights and air purifier: design decisions
+
+Same format as above. The controls come from the project owner's [night app](https://github.com/Mikkel-Frandsen/night-app).
+
+### A small panel, not a page
+- **Decision:** a bulb at the end of the top bar opens a panel in the corner under it.
+- **Source:** my own judgement.
+- **Why here:** dimming the light is a few seconds' work on the way to a film, and the page stays where it was.
+- **Not done:** a button in the player. The panel is only in the top bar for now. Also no bulb at all when the app has no `roomControl`.
+
+### Left and Right dim, OK turns on and off
+- **Decision:** steps of 10%, with 5% and 1% at the bottom. Left stops at 1% and never turns the light off. Right on a light that is off turns it on as bright as it was.
+- **Source:** my own judgement. It works like the options in Settings.
+- **Why here:** the lowest levels matter most at night. An off by accident would leave you in the dark.
+- **Not done:** colours and scenes. The night app has none either.
+
+### The purifier waits for OK
+- **Decision:** Left and Right only pick Off, Sleep, Medium or Turbo, and OK sets it. An amber line marks what it does now, and blinks until the purifier has confirmed.
+- **Source:** my own judgement.
+- **Why here:** each change goes through Philips' cloud and takes seconds, so walking past Turbo must not start it.
+- **Not done:** Auto. The AC0650 doesn't seem to have it. One project lists 1 as Auto, but [another](https://github.com/atdr/homebridge-philipsair-platform) says it is Medium.
+
+### Connected only while the panel is open
+- **Decision:** opening the panel connects and reads the state, closing it finishes the last change and disconnects.
+- **Source:** the night app does the same after each command.
+- **Why here:** the phone may not get in while the TV holds the connection to a light.
+- **Not done:** staying connected, which would make the panel open faster.
+
+### Errors stand on the row they belong to
+- **Decision:** a light that can't be reached says why on its own row, and OK tries again. The purifier keeps working, and the other way round.
+- **Source:** the night app's rule that one failure never holds up the rest.
+- **Why here:** they use different radios and servers, so one often works when the other doesn't.
+- **Not done:** a pop-up message.
