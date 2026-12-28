@@ -16,6 +16,7 @@ Popup {
     property string title: ""
     property string placeholder: ""
     property int maxLength: 60
+    property bool email: false          // @ _ + keys, and no capital first letter
     property bool shift: false          // one-shot: next letter is uppercase
     signal accepted(string text)
 
@@ -26,7 +27,7 @@ Popup {
     function openWith(initial, heading) {
         text = initial || ""
         title = heading || ""
-        shift = text.length === 0       // capitalise the first letter
+        shift = text.length === 0 && !email     // capitalise the first letter
         curRow = 1
         curCol = 0
         open()
@@ -40,8 +41,8 @@ Popup {
         ["a", "s", "d", "f", "g", "h", "j", "k", "l", "æ", "ø"],
         [{ k: "shift", l: "⇧", w: 1.5 }, "z", "x", "c", "v", "b", "n", "m", "-",
             { k: "back", l: "⌫", w: 1.5 }],
-        [{ k: "space", l: "Space", w: 6 }, { k: "clear", l: "Clear", w: 2 },
-            { k: "done", l: "Done", w: 3 }]
+        (email ? ["@", "_", "+", { k: "space", l: "Space", w: 3 }] : [{ k: "space", l: "Space", w: 6 }])
+            .concat([{ k: "clear", l: "Clear", w: 2 }, { k: "done", l: "Done", w: 3 }])
     ]
     readonly property var keys: layout.map(row => row.map(
             k => typeof k === "string" ? { k: "char", l: k, w: 1 } : k))
@@ -85,7 +86,7 @@ Popup {
             case "shift": shift = !shift; break
             case "back":  text = text.slice(0, -1); break
             case "space": insert(" "); break
-            case "clear": text = ""; shift = true; break
+            case "clear": text = ""; shift = !email; break
             case "done":
                 kb.accepted(text.trim())
                 kb.close()

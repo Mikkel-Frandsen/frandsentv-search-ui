@@ -7,7 +7,7 @@ On Arch Linux:
 ```sh
 git clone https://github.com/Mikkel-Frandsen/frandsentv-search-ui.git   # skip if you have it
 cd frandsentv-search-ui
-sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative
+sudo pacman -S --needed base-devel cmake ninja qt6-base qt6-declarative qt6-websockets
 cmake -S mock -B build -G Ninja
 cmake --build build
 ./build/search-demo
@@ -19,6 +19,7 @@ folder: after a QML change, just start it again.
 | Option | |
 |---|---|
 | `--app` | the whole app (`Main.qml`) with stand-ins for its C++ parts, to try the top bar, Settings and Back |
+| `--app --room` | the same, but the bulb in the top bar controls your real lights and purifier, see [room/README.md](../room/README.md) |
 | `--fullscreen` | like on the TV; F11 toggles it |
 | `--delay 300` | answer every request after 300 ms, in order |
 | `--generated-art` | draw all images locally, without TMDB |
@@ -43,7 +44,7 @@ and every fourth person have no picture on purpose, to show the placeholders.
 
 ## Stand-ins
 
-`stubs/` and `CoreStub.qml` replace the app's C++ types with just enough QML to run
+`stubs/`, `CoreStub.qml` and `RoomStub.qml` replace the app's C++ types with just enough QML to run
 `Main.qml` here: made-up rows, an empty web view, a black player. The real app doesn't
 use them. Setting values are made up too, and nothing is saved.
 
