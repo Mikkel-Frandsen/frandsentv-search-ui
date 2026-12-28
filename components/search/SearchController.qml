@@ -1,0 +1,145 @@
+import QtQuick
+import "SearchIds.js" as Ids
+
+// Everything about a search except how it looks: when to ask, which answers to
+// trust, and what state the page is in. SearchPage only shows what this says.
+//
+// The backend is any object with
+//   signal searchResultsReceived(int requestId, list results)
+//   search(type, text, id)
+//
+// An answer is used only if it is
+//   - newer than the last filter change, clear or close   (> floorId)
+//   - newer than the results already on screen            (> shownId)
+//   - for a request that was really sent from here        (<= latestId)
+// So while you type "batman", the answer for "bat" may fill the screen as long
+// as nothing newer has, and it can never replace the answer for "batman".
+Item {
+    id: root
+    visible: false
+
+    property var backend: null
+    property string text: ""
+    property string filter: "multi"          // multi | media | movie | tv | person
+    property int debounceMs: 300
+    property int timeoutMs: 10000
+
+    property var results: []                 // [{ key, kind, type, id, title, year, image }]
+    property bool waiting: false             // the latest request has no answer yet
+    property bool failed: false              // ...and it has had timeoutMs to give one
+
+    readonly property string query: text.trim()
+    readonly property bool busy: waiting || debounce.running
+    // idle: nothing typed. results: something to show, perhaps with newer ones on the way.
+    readonly property string status: query === "" ? "idle"
+        : results.length > 0 ? "results"
+        : failed ? "error"
+        : busy ? "loading" : "empty"
+
+    // Request numbers are always compared as numbers
+    property int latestId: 0
+    property int shownId: 0
+    property int floorId: 0
+    property string sentQuery: ""
+
+    // On query, not on text: query is bound to text, and still has its old value in onTextChanged
+    onQueryChanged: {
+        if (query === "") { reset(); return }
+        // A letter typed and removed again: already asked
+        if (query === sentQuery && !failed) { debounce.stop(); return }
+        failed = false
+        debounce.restart()
+    }
+
+    function setFilter(f) {
+        if (f === filter) return
+        filter = f
+        floorId = latestId                   // whatever was asked before is for another filter
+        results = []
+        if (query !== "") send()
+    }
+
+    function retry() { if (query !== "") send() }
+
+    // Skip the typing delay (Enter)
+    function searchNow() { if (debounce.running) send() }
+
+    function close() {
+        text = ""
+        reset()
+        filter = "multi"
+    }
+
+    function reset() {
+        debounce.stop()
+        timeout.stop()
+        floorId = latestId                   // late answers are ignored from here
+        sentQuery = ""
+        results = []
+        waiting = false
+        failed = false
+    }
+
+    function send() {
+        debounce.stop()
+        latestId = Ids.next()
+        sentQuery = query
+        failed = false
+        waiting = true
+        timeout.restart()
+        if (backend) backend.search(filter, query, String(latestId))
+        else console.warn("Search: no backend set")
+    }
+
+    function receive(requestId, list) {
+        const id = Number(requestId)
+        if (!(id > floorId && id > shownId && id <= latestId)) {
+            console.debug("Search: discarding answer", id, "(shown:", shownId, "latest:", latestId, "ignored up to:", floorId + ")")
+            return
+        }
+        shownId = id
+        if (id === latestId) {
+            timeout.stop()
+            waiting = false
+            failed = false
+        }
+        results = Array.from(list || []).map(normalise).filter(r => r !== null)
+    }
+
+    // One shape for both kinds, with every id as text. A result without an id
+    // can't be opened, so it isn't shown.
+    function normalise(r) {
+        const str = v => v === undefined || v === null ? "" : String(v)
+        if (!r) return null
+        const person = r.kind === "person"
+        const id = str(person ? r.id : r.tmdbId)
+        if ((!person && r.kind !== "media") || id === "") {
+            console.warn("Search: skipping a result without a known kind or id")
+            return null
+        }
+        const type = person ? "" : str(r.type)
+        return {
+            key: r.kind + ":" + type + ":" + id,
+            kind: r.kind,
+            type: type,
+            id: id,
+            title: str(person ? r.name : r.title) || (person ? "Unknown name" : "Untitled"),
+            year: person || !Number(r.year) ? "" : str(r.year),
+            image: str(person ? r.imgPath : r.poster)
+        }
+    }
+
+    Timer { id: debounce; interval: root.debounceMs; onTriggered: root.send() }
+    Timer {
+        id: timeout
+        interval: root.timeoutMs
+        onTriggered: {
+            root.waiting = false
+            root.failed = !debounce.running      // already typing something newer: that one decides
+        }
+    }
+    Connections {
+        target: root.backend
+        function onSearchResultsReceived(requestId, results) { root.receive(requestId, results) }
+    }
+}
