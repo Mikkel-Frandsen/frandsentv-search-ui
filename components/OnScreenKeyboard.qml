@@ -19,6 +19,13 @@ Popup {
     property bool shift: false          // one-shot: next letter is uppercase
     signal accepted(string text)
 
+    // For a page that shows the text itself and keeps its content in view (SearchPage)
+    property bool showField: true
+    property string hint: "Enter types · Back cancels · Done saves"
+    property int hintSize: 14
+    property real keyScale: 1.0
+    readonly property real panelHeight: panel.height + 2 * panel.anchors.bottomMargin
+
     // Cursor position in the key grid
     property int curRow: 1
     property int curCol: 0
@@ -46,9 +53,9 @@ Popup {
     readonly property var keys: layout.map(row => row.map(
             k => typeof k === "string" ? { k: "char", l: k, w: 1 } : k))
 
-    readonly property int unit: 70      // px per width unit
-    readonly property int keyH: 58
-    readonly property int gap: 6
+    readonly property int unit: Math.round(70 * keyScale)      // px per width unit
+    readonly property int keyH: Math.round(58 * keyScale)
+    readonly property int gap: Math.max(3, Math.round(6 * keyScale))
 
     // Centre of a key, and the key in another row under a given position (in units)
     function centerOf(r, c) {
@@ -136,10 +143,11 @@ Popup {
         }
 
         Column {
+            id: panel
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 48
-            spacing: 18
+            anchors.bottomMargin: kb.showField ? 48 : Math.round(24 * kb.keyScale)
+            spacing: Math.round(18 * kb.keyScale)
 
             Text {
                 text: kb.title
@@ -150,6 +158,7 @@ Popup {
 
             // The text being typed, with a blinking cursor
             Rectangle {
+                visible: kb.showField
                 width: 11 * kb.unit - kb.gap
                 height: 60
                 radius: 10
@@ -215,7 +224,7 @@ Popup {
                                         ? keyRect.modelData.l.toUpperCase() : keyRect.modelData.l
                                     color: keyRect.isCurrent || keyRect.isShiftOn ? Theme.bg
                                         : keyRect.modelData.k === "done" ? Theme.accent : Theme.text
-                                    font.pixelSize: keyRect.modelData.k === "char" ? 24 : 18
+                                    font.pixelSize: Math.round((keyRect.modelData.k === "char" ? 24 : 18) * kb.keyScale)
                                     font.weight: keyRect.isCurrent ? Font.DemiBold : Font.Normal
                                 }
                                 MouseArea {
@@ -233,9 +242,9 @@ Popup {
             }
 
             Text {
-                text: "Enter types · Back cancels · Done saves"
+                text: kb.hint
                 color: Theme.textFaint
-                font.pixelSize: 14
+                font.pixelSize: kb.hintSize
             }
         }
     }

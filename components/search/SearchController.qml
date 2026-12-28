@@ -41,6 +41,8 @@ Item {
     property int shownId: 0
     property int floorId: 0
     property string sentQuery: ""
+    property string shownQuery: ""           // what the results on screen are for
+    property var asked: ({})                 // request number -> its text, while it may still be answered
 
     // On query, not on text: query is bound to text, and still has its old value in onTextChanged
     onQueryChanged: {
@@ -75,6 +77,7 @@ Item {
         timeout.stop()
         floorId = latestId                   // late answers are ignored from here
         sentQuery = ""
+        asked = {}
         results = []
         waiting = false
         failed = false
@@ -84,6 +87,7 @@ Item {
         debounce.stop()
         latestId = Ids.next()
         sentQuery = query
+        asked[latestId] = query
         failed = false
         waiting = true
         timeout.restart()
@@ -98,6 +102,8 @@ Item {
             return
         }
         shownId = id
+        shownQuery = asked[id] || ""
+        for (const old of Object.keys(asked)) if (Number(old) <= id) delete asked[old]
         if (id === latestId) {
             timeout.stop()
             waiting = false

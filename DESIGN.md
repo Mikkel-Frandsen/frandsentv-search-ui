@@ -55,3 +55,68 @@ read in December 2026. Only the ideas are used: icons, fonts and artwork are Fra
 - **Source:** HIG, Layout: "Design a layout that adapts gracefully and consistently", and for tvOS 60 pt at the top and bottom and 80 pt at the sides.
 - **Why here:** the same page runs full screen on the TV and in a small window while developing. 96 px is the margin `PersonPage` already uses.
 - **Not done:** the card size from Settings (`Ui.cardScale`) is not used yet, because that module isn't in this repository.
+
+## Keys and focus
+
+### Everything is reachable with arrows, OK and Back
+- **Decision:** the page is a stack of stops: field, filters, a message if there is one, results. Up/Down and Tab walk them, Left/Right moves inside one. Down goes to the nearest card in the next row and remembers the column.
+- **Source:** HIG, [Focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection), tvOS: people rely on "pressing the arrow keys on an attached keyboard" to reach every element on screen.
+- **Why here:** the remote has no other way to move.
+- **Not done:** wrapping at the ends of a row. Holding Right would lose your place without telling you.
+
+| Key | Does |
+|---|---|
+| Arrows, Tab, Shift+Tab | move |
+| Enter / OK | in the field: opens the on-screen keyboard, or goes to the results if you typed with a real one |
+| Esc / Back | back to the field, then clears it, then closes the search |
+| Ctrl+F | to the field, text selected |
+| Letters | continue the search text from anywhere on the page |
+
+Esc and Ctrl+F follow the standard meanings in HIG, [Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards) ("Cancel the current action or process", find). The three steps for Back and typing from anywhere are my own judgement.
+
+### Focus looks like it does in the rest of FrandsenTV
+- **Decision:** white ring on cards and the field, white pill on chips and buttons.
+- **Source:** HIG, Focus and selection: "Be consistent with the platform", and "use a focus ring for a text or search field".
+- **Why here:** FrandsenTV is the platform. Someone who knows the home page knows this page.
+- **Not done:** Apple's parallax effect.
+
+### Focus only moves by itself when its place disappears
+- **Decision:** new results never take the focus from the field. If you are in the results when an answer comes, you stay on the same title if it is still there. After "Try again", the first result gets the focus.
+- **Source:** HIG, Focus and selection: "Avoid changing focus without people's interaction", with an exception for an item that disappears.
+- **Why here:** answers arrive while you are already moving around.
+- **Not done:** jumping to the first result as soon as there is one. The next letter would then go wrong.
+
+### The on-screen keyboard leaves the results in view
+- **Decision:** the existing `OnScreenKeyboard`, docked at the bottom without its dark layer. It types straight into the search field, and results update above it.
+- **Source:** HIG, [Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards): "keep important parts of your interface visible while the virtual keyboard is onscreen". HIG, Search fields, tvOS shows the keyboard and results together.
+- **Why here:** you can stop typing the moment you see the title.
+- **Not done:** the keyboard above the results, as on tvOS. `OnScreenKeyboard` sits at the bottom everywhere else in FrandsenTV. It also doesn't open by itself, since the page is used with real keyboards too.
+- **Changed in the component:** `showField`, `hint`, `hintSize` and `keyScale`, all with defaults that keep it as it was for the category editor and the settings.
+
+## States
+
+### Loading shows where the results will be
+- **Decision:** grey card shapes when there is nothing to show yet. When there are results, they stay and a thin amber line moves above them.
+- **Source:** HIG, Loading: "consider showing placeholder text, graphics, or animations as content loads". HIG, Accessibility: "Be cautious with fast-moving and blinking animations", so the shapes fade slowly.
+- **Why here:** results change with every few letters. Emptying the page each time would make it flicker.
+- **Not done:** a percentage or time left, because the core doesn't report progress.
+
+### An error says what happened and what to do
+- **Decision:** after 10 seconds without an answer: "The search got no answer", with "Try again". If older results are on screen they stay, with one line saying which text they belong to. An answer that comes after the error is still used.
+- **Source:** the 10 seconds are from the brief. The rest is my own judgement. HIG, Accessibility advises to "minimize use of time-boxed interface elements", so the error stays until you act or an answer comes.
+- **Why here:** the core can be busy or offline, and `LoadingOverlay` words it the same way.
+- **Not done:** trying again automatically. It would put more load on a core that is already behind.
+
+### No results offers a way on
+- **Decision:** the text you searched for is repeated. With a filter on, "Search everything" searches again under All.
+- **Source:** HIG, Searching: "Clearly display the current scope of a search." The button is my own judgement.
+- **Why here:** a forgotten filter is the likeliest reason for an empty page.
+- **Not done:** switching to All automatically, because that would undo a choice you made.
+
+## Accessibility
+
+- **Contrast:** the weakest text (`Theme.textFaint` in the search field) is 4.7:1. HIG, Accessibility asks for at least 4.5:1.
+- **Not only color:** the filter in use also has an underline and heavier text. TV shows say "TV" in words.
+- **Size:** titles, filters and letters on the keys are 23 px or larger on a 1080p TV, the tvOS minimum in HIG, Accessibility. The filters are 56 px high, its minimum for controls. Below those: years (21 px), the keyboard hint (20 px), Space, Clear and Done (17 px), and the keys themselves (55 px), to leave room for the results.
+- **Screen readers:** the field, filters, buttons and cards have names and roles, and the number of results is announced (Qt 6.8 or newer). I have not tested this with a screen reader.
+- **Not done:** a setting for less motion. FrandsenTV has none today, and it should cover the whole app.

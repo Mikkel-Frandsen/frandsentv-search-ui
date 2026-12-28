@@ -27,7 +27,7 @@ FocusScope {
     readonly property real titlePx: Math.max(17, 30 * u)
 
     property var rows: []                    // [{ title, items }]
-    property int count: results.length
+    readonly property int count: results.length
 
     onResultsChanged: rebuild(activeFocus)   // new answer: keep your place only if you are in it
     onGroupedChanged: rebuild(true)
